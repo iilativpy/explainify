@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Java FFM API · nine ideas in three parts</title>
+<style>/*KIT*/
+.panel > .grid{height:100%}
+</style></head>
+<body>
+<!--SYMBOLS-->
+<!-- Reusable line-art symbols. Stroke uses currentColor so the parent sets the colour. -->
+<div class="title">Java FFM API <span class="sub">· nine ideas in three parts</span></div>
+<div class="question">How does Java call C and use off-heap memory, without JNI?</div>
+
+<div class="grid" style="grid-template-columns:1fr 1fr 1fr">
+
+<!-- ================= PART 1: MEMORY ================= -->
+<section class="panel">
+  <h2>1 · Native memory <svg class="badge"><use href="#i-check"/></svg></h2>
+  <div class="grid" style="grid-template-rows:1fr 1fr 1fr">
+
+    <article class="card done">
+      <h3><svg class="badge"><use href="#i-check"/></svg><span>arena</span></h3>
+      <p class="tag">memory lives as long as its arena</p>
+      <code class="block">try (Arena arena = Arena.ofConfined()) {…}</code>
+      <div class="art">
+        <svg class="ill" viewBox="0 0 440 166">
+          <path d="M20 96H330" stroke="#8e897f" stroke-width="1.6"/>
+          <circle cx="20" cy="96" r="7" fill="#55b07f"/><text x="4" y="128" class="g" font-size="15">open</text>
+          <circle cx="330" cy="96" r="7" fill="#e06c66"/><text x="300" y="128" fill="#e06c66" font-size="15">close()</text>
+          <g fill="none" stroke="#3fa294" stroke-width="2">
+            <rect x="50" y="18" width="110" height="22" rx="3"/><rect x="120" y="48" width="180" height="22" rx="3"/><rect x="200" y="18" width="80" height="22" rx="3"/>
+          </g>
+          <path d="M330 10v80" stroke="#e06c66" stroke-dasharray="3 3"/>
+          <text x="342" y="35" class="m" font-size="14">all freed</text><text x="342" y="55" class="m" font-size="14">at once</text>
+          <g font-size="13"><rect x="20" y="138" width="84" height="24" rx="4" fill="none" stroke="#e6b83a"/><text x="28" y="155" class="a">confined</text>
+          <rect x="112" y="138" width="70" height="24" rx="4" fill="none" stroke="#5d5a54"/><text x="122" y="155" class="m">shared</text>
+          <rect x="190" y="138" width="54" height="24" rx="4" fill="none" stroke="#5d5a54"/><text x="200" y="155" class="m">auto</text>
+          <rect x="252" y="138" width="70" height="24" rx="4" fill="none" stroke="#5d5a54"/><text x="262" y="155" class="m">global</text></g>
+        </svg>
+      </div>
+    </article>
+
+    <article class="card done">
+      <h3><svg class="badge"><use href="#i-check"/></svg><span>memory segment</span></h3>
+      <p class="tag">a bounded, checked slice of bytes</p>
+      <code class="block">MemorySegment s =
+    arena.allocate(JAVA_INT, 4);</code>
+      <div class="art">
+        <svg class="ill" viewBox="0 0 440 150">
+          <text x="4" y="22" class="b" font-size="15">0x7f3a…c0</text>
+          <g fill="none" stroke="#3fa294" stroke-width="2">
+            <rect x="4" y="34" width="70" height="40"/><rect x="74" y="34" width="70" height="40"/><rect x="144" y="34" width="70" height="40"/><rect x="214" y="34" width="70" height="40"/>
+          </g>
+          <text x="30" y="60" font-size="16">10</text><text x="100" y="60" font-size="16">20</text><text x="170" y="60" font-size="16">30</text><text x="240" y="60" font-size="16">40</text>
+          <rect x="284" y="34" width="70" height="40" fill="url(#hatch)" stroke="#5d5a54" stroke-dasharray="3 3"/>
+          <g class="m" font-size="13"><text x="4" y="92">0</text><text x="74" y="92">4</text><text x="144" y="92">8</text><text x="214" y="92">12</text><text x="284" y="92">16</text></g>
+          <path d="M319 108V80" stroke="#e06c66" stroke-width="2"/><path d="M313 86l6-8 6 8" fill="none" stroke="#e06c66" stroke-width="2"/>
+          <rect x="244" y="108" width="150" height="34" rx="5" fill="none" stroke="#e06c66"/>
+          <text x="256" y="131" fill="#e06c66" font-size="15">OutOfBounds</text>
+          <text x="4" y="130" class="m" font-size="12">read s[16] → throws, no crash</text>
+        </svg>
+      </div>
+    </article>
+
+    <article class="card done">
+      <h3><svg class="badge"><use href="#i-check"/></svg><span>layout · var handle</span></h3>
+      <p class="tag">describe the C struct, then read fields</p>
+      <code class="block">structLayout(JAVA_INT.withName("x"),
+             JAVA_INT.withName("y"))</code>
+      <div class="art">
+        <svg class="ill" viewBox="0 0 440 130">
+          <text x="4" y="20" class="m" font-size="14">struct Point { int x; int y; }</text>
+          <g fill="none" stroke-width="2"><rect x="4" y="34" width="120" height="40" stroke="#a088dc"/><rect x="124" y="34" width="120" height="40" stroke="#6c98de"/></g>
+          <text x="56" y="60" class="p" font-size="17">x</text><text x="178" y="60" class="b" font-size="17">y</text>
+          <g class="m" font-size="13"><text x="4" y="92">0</text><text x="124" y="92">4</text><text x="236" y="92">8</text></g>
+          <path d="M64 112V80" stroke="#a088dc" stroke-width="1.8" marker-end="url(#ah-purple)"/>
+          <rect x="84" y="98" width="252" height="30" rx="5" fill="none" stroke="#a088dc"/>
+          <text x="96" y="119" class="p" font-size="15">X.get(seg, 0L) → 3</text>
+        </svg>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ================= PART 2: DOWNCALLS ================= -->
+<section class="panel">
+  <h2>2 · Calling C <svg class="badge"><use href="#i-check"/></svg></h2>
+  <div class="grid" style="grid-template-rows:1fr 1fr 1fr">
+
+    <article class="card done">
+      <h3><svg class="badge"><use href="#i-check"/></svg><span>linker</span></h3>
+      <p class="tag">knows how this platform calls C</p>
+      <code class="block">Linker linker = Linker.nativeLinker();</code>
+      <div class="art">
+        <svg class="ill" viewBox="0 0 440 140">
+          <use href="#i-coffee" x="10" y="30" width="62" height="56" color="#e6b83a"/>
+          <text x="20" y="114" class="serif" font-size="17">Java</text>
+          <path d="M84 58h80" stroke="#8e897f" stroke-width="1.6" marker-end="url(#ah-muted)"/>
+          <polygon points="220,14 260,36 260,82 220,104 180,82 180,36" fill="none" stroke="#a088dc" stroke-width="2"/>
+          <text x="196" y="65" class="p" font-size="16">ABI</text>
+          <path d="M268 58h80" stroke="#8e897f" stroke-width="1.6" marker-end="url(#ah-muted)"/>
+          <rect x="356" y="30" width="70" height="56" rx="6" fill="none" stroke="#3fa294" stroke-width="2"/>
+          <text x="381" y="65" fill="#3fa294" font-size="20">C</text>
+          <text x="118" y="134" class="m" font-size="13">x64 SysV · Win64 · AArch64 …</text>
+        </svg>
+      </div>
+    </article>
+
+    <article class="card done">
+      <h3><svg class="badge"><use href="#i-check"/></svg><span>symbol lookup</span></h3>
+      <p class="tag">find the function's address by name</p>
+      <code class="block">linker.defaultLookup().find("strlen")</code>
+      <div class="art">
+        <svg class="ill" viewBox="0 0 440 140">
+          <rect x="4" y="6" width="300" height="128" rx="6" fill="none" stroke="#b9b4aa" stroke-width="1.6"/>
+          <text x="16" y="30" class="m" font-size="14">libc</text>
+          <path d="M4 40h300" stroke="#383838"/>
+          <g font-size="15"><text x="16" y="66" class="m">printf</text><text x="150" y="66" class="m">0x7f…1a0</text>
+          <text x="16" y="96" class="a">strlen</text><text x="150" y="96" class="a">0x7f…3c8</text>
+          <text x="16" y="124" class="m">qsort</text><text x="150" y="124" class="m">0x7f…5f0</text></g>
+          <rect x="10" y="78" width="288" height="26" rx="3" fill="none" stroke="#e6b83a"/>
+          <path d="M304 91h40" stroke="#e6b83a" stroke-width="1.8" marker-end="url(#ah-amber)"/>
+          <rect x="350" y="70" width="84" height="40" rx="5" fill="none" stroke="#e6b83a"/>
+          <text x="358" y="95" class="a" font-size="13">Optional</text>
+          <text x="318" y="40" class="m" font-size="12">libraryLookup(</text><text x="318" y="56" class="m" font-size="12"> "libfoo.so")</text>
+        </svg>
+      </div>
+    </article>
+
+    <article class="card done">
+      <h3><svg class="badge"><use href="#i-check"/></svg><span>downcall handle</span></h3>
+      <p class="tag">a C function becomes a MethodHandle</p>
+      <code class="block">FunctionDescriptor.of(JAVA_LONG, ADDRESS)</code>
+      <div class="art">
+        <svg class="ill" viewBox="0 0 440 156">
+          <rect x="4" y="8" width="164" height="36" rx="5" fill="none" stroke="#b9b4aa"/><text x="16" y="32" font-size="15">address + desc</text>
+          <path d="M168 26h44" stroke="#8e897f" stroke-width="1.6" marker-end="url(#ah-muted)"/>
+          <rect x="218" y="8" width="216" height="36" rx="5" fill="none" stroke="#a088dc"/><text x="228" y="32" class="p" font-size="15">MethodHandle strlen</text>
+          <rect x="4" y="66" width="250" height="36" rx="5" fill="none" stroke="#e6b83a" stroke-width="1.6"/>
+          <text x="14" y="90" class="a" font-size="14">strlen.invokeExact(str)</text>
+          <path d="M254 84h104" stroke="#e6b83a" stroke-width="2" marker-end="url(#ah-amber)"/>
+          <rect x="364" y="64" width="70" height="40" rx="6" fill="none" stroke="#3fa294" stroke-width="2"/><text x="378" y="90" fill="#3fa294" font-size="14">C fn</text>
+          <path d="M399 104v26H84" fill="none" stroke="#55b07f" stroke-width="2" marker-end="url(#ah-green)"/>
+          <rect x="4" y="114" width="72" height="32" rx="5" fill="none" stroke="#55b07f"/><text x="20" y="136" class="g" font-size="15">5L</text>
+          <text x="120" y="150" class="m" font-size="12">str = arena.allocateFrom("hello")</text>
+        </svg>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ================= PART 3: GOING FURTHER ================= -->
+<section class="panel">
+  <h2>3 · Going further <svg class="badge"><use href="#i-check"/></svg></h2>
+  <div class="grid" style="grid-template-rows:1fr 1fr 1fr">
+
+    <article class="card done">
+      <h3><svg class="badge"><use href="#i-check"/></svg><span>upcall stub</span></h3>
+      <p class="tag">C calls back into Java</p>
+      <code class="block">linker.upcallStub(compareMH,
+                  desc, arena)</code>
+      <div class="art">
+        <svg class="ill" viewBox="0 0 440 140">
+          <use href="#i-coffee" x="10" y="36" width="62" height="56" color="#e6b83a"/>
+          <text x="2" y="118" class="serif" font-size="15">compare(a, b)</text>
+          <rect x="300" y="30" width="130" height="64" rx="6" fill="none" stroke="#3fa294" stroke-width="2"/>
+          <text x="318" y="68" fill="#3fa294" font-size="16">qsort(…)</text>
+          <path d="M86 46h206" stroke="#e6b83a" stroke-width="2" marker-end="url(#ah-amber)"/>
+          <text x="110" y="36" class="a" font-size="13">fn pointer (segment)</text>
+          <path d="M296 80H86" stroke="#a088dc" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#ah-purple)"/>
+          <text x="120" y="104" class="p" font-size="13">called n·log n times</text>
+        </svg>
+      </div>
+    </article>
+
+    <article class="card done">
+      <h3><svg class="badge"><use href="#i-check"/></svg><span>jextract</span></h3>
+      <p class="tag">generate bindings from a header</p>
+      <code class="block">jextract -t org.libc stdio.h</code>
+      <div class="art">
+        <svg class="ill" viewBox="0 0 440 140">
+          <use href="#i-file" x="10" y="20" width="54" height="68" color="#3fa294"/>
+          <text x="6" y="116" fill="#3fa294" font-size="15">stdio.h</text>
+          <path d="M76 56h60" stroke="#8e897f" stroke-width="1.6" marker-end="url(#ah-muted)"/>
+          <use href="#i-gear" x="144" y="24" width="64" height="64" color="#a088dc"/>
+          <path d="M218 56h40" stroke="#8e897f" stroke-width="1.6" marker-end="url(#ah-muted)"/>
+          <rect x="264" y="20" width="170" height="78" rx="5" fill="none" stroke="#b9b4aa"/>
+          <text x="276" y="46" class="b" font-size="14">stdio_h.printf(…)</text>
+          <text x="276" y="70" class="m" font-size="13">layouts · handles</text>
+          <text x="276" y="88" class="m" font-size="13">all written for you</text>
+        </svg>
+      </div>
+    </article>
+
+    <article class="card done">
+      <h3><svg class="badge"><use href="#i-check"/></svg><span>native access</span></h3>
+      <p class="tag">unsafe calls must be allowed explicitly</p>
+      <code class="block">java --enable-native-access=ALL-UNNAMED</code>
+      <div class="art">
+        <svg class="ill" viewBox="0 0 440 140">
+          <rect x="4" y="10" width="300" height="44" rx="5" fill="none" stroke="#e6b83a"/>
+          <path d="M22 44l12-22 12 22z" fill="none" stroke="#e6b83a" stroke-width="2"/><path d="M34 30v6" stroke="#e6b83a" stroke-width="2"/>
+          <text x="58" y="38" class="a" font-size="14">WARNING: restricted method</text>
+          <path d="M154 54v24" stroke="#8e897f" stroke-dasharray="3 3"/>
+          <rect x="4" y="82" width="300" height="44" rx="5" fill="none" stroke="#55b07f"/>
+          <use href="#i-check" x="18" y="92" width="24" height="24"/>
+          <text x="58" y="110" class="g" font-size="14">flag set → runs quietly</text>
+          <text x="322" y="38" class="m" font-size="13">final in</text>
+          <text x="322" y="58" font-size="15">JDK 22</text>
+          <text x="322" y="78" class="m" font-size="13">JEP 454</text>
+        </svg>
+      </div>
+    </article>
+  </div>
+</section>
+</div>
+<!--KITJS-->
+</body></html>

@@ -1,0 +1,8 @@
+{
+  "name": "explainify",
+  "version": "1.0.0",
+  "description": "Dark, technical explainer diagrams as self-contained interactive HTML, with PNG/PDF export.",
+  "author": { "name": "iilativpy", "url": "https://github.com/iilativpy" },
+  "repository": "https://github.com/iilativpy/explainify",
+  "keywords": ["diagrams", "explainer", "visualization"]
+}

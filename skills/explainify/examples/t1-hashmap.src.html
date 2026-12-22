@@ -1,0 +1,72 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Hash map · one lookup</title>
+<style>/*KIT*/ body{--page-w:1280px}</style></head>
+<body style="--page-w:1280px">
+<!--SYMBOLS-->
+<div class="title">Java HashMap <span class="sub">· one put, one bucket</span></div>
+<div class="question">Why is map.get("pizza") instant, even with a million keys?</div>
+
+<article class="card">
+  <div class="art">
+  <svg class="ill" viewBox="0 0 1150 436">
+    <!-- row 1: key → hash → index -->
+    <rect x="0" y="10" width="260" height="44" rx="6" fill="none" stroke="#e6b83a" stroke-width="1.8"/>
+    <text x="16" y="39" class="a" font-size="19">put("pizza", 247)</text>
+    <path d="M262 32h66" stroke="#e6b83a" stroke-width="2" marker-end="url(#ah-amber)"/>
+    <use href="#i-fn" x="336" y="8" width="72" height="48" color="#a088dc"/>
+    <text x="372" y="80" class="m" font-size="14" text-anchor="middle">hashCode()</text>
+    <path d="M410 32h56" stroke="#8e897f" stroke-width="1.6" marker-end="url(#ah-muted)"/>
+    <text x="476" y="39" font-size="19">106683528</text>
+    <path d="M590 32h56" stroke="#8e897f" stroke-width="1.6" marker-end="url(#ah-muted)"/>
+    <rect x="654" y="10" width="226" height="44" rx="6" fill="none" stroke="#ece7dc" stroke-width="1.5"/>
+    <text x="668" y="39" font-size="17">(h ^ h&gt;&gt;&gt;16) &amp; 15</text>
+    <path d="M882 32h56" stroke="#8e897f" stroke-width="1.6" marker-end="url(#ah-muted)"/>
+    <rect x="944" y="10" width="110" height="44" rx="6" fill="none" stroke="#e6b83a" stroke-width="1.8"/>
+    <text x="958" y="39" class="a" font-size="19">bucket 3</text>
+    <path d="M999 56 C 999 110, 320 90, 320 140" fill="none" stroke="#e6b83a" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#ah-amber)"/>
+
+    <!-- row 2: bucket array -->
+    <text x="0" y="132" class="serif" font-size="18">table[16]</text>
+    <g fill="none" stroke="#5d5a54" stroke-width="1.6">
+      <rect x="110" y="150" width="60" height="50"/><rect x="170" y="150" width="60" height="50"/><rect x="230" y="150" width="60" height="50"/>
+      <rect x="290" y="150" width="60" height="50" stroke="#e6b83a" stroke-width="2.4"/><rect x="350" y="150" width="60" height="50"/><rect x="410" y="150" width="60" height="50"/>
+      <rect x="470" y="150" width="60" height="50"/><rect x="530" y="150" width="60" height="50"/><rect x="590" y="150" width="60" height="50"/>
+      <rect x="650" y="150" width="60" height="50"/><rect x="710" y="150" width="60" height="50"/><rect x="770" y="150" width="60" height="50"/>
+      <rect x="830" y="150" width="60" height="50"/><rect x="890" y="150" width="60" height="50"/><rect x="950" y="150" width="60" height="50"/>
+      <rect x="1010" y="150" width="60" height="50"/>
+    </g>
+    <rect x="292" y="152" width="56" height="46" fill="#e6b83a22"/>
+    <g class="m" font-size="14"><text x="134" y="222">0</text><text x="194" y="222">1</text><text x="254" y="222">2</text></g>
+    <g class="m" font-size="14"><text x="314" y="222" class="a">3</text></g>
+    <text x="1028" y="222" class="m" font-size="14">15</text>
+    <!-- occupied markers in some other buckets -->
+    <g fill="#5d5a54"><circle cx="440" cy="175" r="5"/><circle cx="740" cy="175" r="5"/><circle cx="980" cy="175" r="5"/></g>
+
+    <!-- row 3: chain in the bucket -->
+    <path d="M320 230v30" stroke="#e6b83a" stroke-width="2" marker-end="url(#ah-amber)"/>
+    <rect x="220" y="266" width="200" height="56" rx="6" fill="none" stroke="#55b07f" stroke-width="1.8"/>
+    <text x="238" y="300" class="g" font-size="19">pizza → 247</text>
+    <path d="M420 294h70" stroke="#8e897f" stroke-width="1.6" marker-end="url(#ah-muted)"/>
+    <text x="430" y="284" class="m" font-size="13">next</text>
+    <rect x="496" y="266" width="200" height="56" rx="6" fill="none" stroke="#b9b4aa" stroke-width="1.6"/>
+    <text x="514" y="300" font-size="19">ramen → 18</text>
+
+    <!-- callouts -->
+    <rect x="730" y="266" width="416" height="56" rx="6" fill="none" stroke="#5d5a54" stroke-dasharray="3 3"/>
+    <text x="746" y="290" class="m" font-size="15">collision: "ramen" also lands in 3</text>
+    <text x="746" y="311" class="m" font-size="15">→ equals() walks the short chain</text>
+
+    <g font-size="17">
+      <use href="#i-clock" x="110" y="372" width="36" height="40" color="#55b07f"/>
+      <text x="160" y="400" class="g">O(1) average</text>
+      <text x="160" y="424" class="m" font-size="14">hash → index → 1–2 compares</text>
+      <use href="#i-warn" x="520" y="376" width="34" height="30" color="#e6b83a"/>
+      <text x="568" y="400" class="a">chain ≥ 8 → tree</text>
+      <text x="568" y="424" class="m" font-size="14">O(log n) worst case (table ≥ 64)</text>
+      <use href="#i-gauge" x="890" y="378" width="60" height="30" color="#b9b4aa"/>
+      <text x="966" y="400">load 0.75</text>
+      <text x="966" y="424" class="m" font-size="14">then table × 2</text>
+    </g>
+  </svg>
+  </div>
+</article>
+</body></html>

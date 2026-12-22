@@ -1,0 +1,28 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>selftest: planted defects</title><style>/*KIT*/</style></head>
+<body data-size="square">
+<!--SYMBOLS-->
+<!-- Every card below contains exactly one planted defect; tests/selftest.py expects check.js to report each one. -->
+<div class="grid" style="grid-template-columns:repeat(3,310px)">
+  <article class="card current"><h3>T-overflow</h3><div><span class="pill">a-very-long-identifier-that-cannot-fit</span></div></article>
+  <article class="card current"><h3>T-contrast</h3><p class="tag" style="color:#5d5a54">faint text</p></article>
+  <article class="card"><h3 style="white-space:nowrap;font-size:20px">T-wide Kubernetes API</h3></article>
+  <article class="card"><h3>T-svg</h3><div class="art"><svg class="ill" viewBox="0 0 260 120">
+    <text x="20" y="40" font-size="15">crossed</text><path d="M45 10v50" stroke="#8e897f"/>
+    <text x="200" y="40" font-size="15">outside the box</text>
+    <text x="20" y="80" font-size="15">overlap one</text><text x="40" y="84" font-size="15">overlap two</text>
+    <rect x="150" y="60" width="60" height="30" fill="none" stroke="#b9b4aa"/><text x="130" y="80" font-size="15">edge</text>
+    <rect x="20" y="92" width="62" height="24" fill="none" stroke="#b9b4aa"/><text x="22" y="109" font-size="13">tight</text>
+    <text x="150" y="114" font-size="7">tiny</text>
+  </svg></div></article>
+  <article class="card"><h3>T-html-overlap</h3><p class="tag">a tagline here</p><span class="pill" style="margin-top:-30px">pill on top</span></article>
+  <article class="card"><h3>T-code</h3><code class="block">writer.add_document(doc!(title =&gt; "Quick Foxes", year =&gt; 2024u64))?;</code></article>
+  <article class="card"><h3>T-scale</h3><div class="art"><svg class="ill" viewBox="0 0 280 60">
+    <g data-scale data-v0="0" data-x0="20" data-v1="100" data-x1="260">
+      <path d="M20 30H150" stroke="#55b07f" stroke-width="8" data-v-from="0" data-v-to="50"/>
+      <path d="M100 14v8" stroke="#ece7dc" data-v="25"/>
+    </g></svg></div></article>
+  <article class="card"><h3>T-empty</h3><p class="tag">short</p></article>
+  <div style="height:900px"></div>
+</div>
+<!--KITJS-->
+</body></html>

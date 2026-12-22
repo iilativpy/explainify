@@ -1,0 +1,199 @@
+/* =====================================================================
+   explainify kit · v2
+   Inlined by scripts/build.py together with symbols.svg and kit.js.
+   Compose freely; don't invent new colours. Sections:
+   1 tokens · 2 base & type · 3 layout & utilities · 4 panel · 5 card · 6 badges
+   7 data bits · 8 svg · 9 flow (.link) · 10 compare · 11 layers & aligned columns
+   12 size presets · 13 interactive · 14 print & static export
+   ===================================================================== */
+
+/* ---------- 1 · tokens (text colours ≥ 4.5:1 on every surface) ---------- */
+:root{
+  --bg:#1b1b1b; --panel:#202020; --panel-warm:#2a241a; --card:#222; --card-nested:#262626;
+  --line:#383838; --line-soft:#2e2e2e; --faint:#5d5a54;          /* --faint: strokes only, never text */
+  --text:#ece7dc; --muted:#aaa59b; --dim:#97928a; --ink:#b9b4aa;
+  --amber:#e6b83a; --green:#55b07f; --blue:#6c98de; --purple:#a088dc;
+  --pink:#c46fae; --teal:#3fa294; --red:#e06c66;
+  /* System fonts only: nothing is downloaded or embedded. */
+  --serif:Georgia,"Times New Roman","Noto Serif","DejaVu Serif",serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Cascadia Mono","Liberation Mono","DejaVu Sans Mono",monospace;
+  --gap:12px; --page-w:1600px;
+}
+
+/* ---------- 2 · base & typography ---------- */
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--bg)}
+body{background:var(--bg);color:var(--text);font-family:var(--serif);padding:36px 44px 44px;width:var(--page-w);
+     -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.title{font-weight:500;font-size:46px;letter-spacing:-.5px;line-height:1.1}
+.title .sub{color:var(--muted);font-weight:400}
+.question{color:var(--amber);font-size:27px;margin:10px 0 26px}
+.caption{color:var(--muted);font-size:17px;line-height:1.3}
+.note{font-family:var(--mono);font-size:13px;color:var(--muted);line-height:1.5}
+.footer{margin-top:18px}
+a{color:inherit;text-decoration:underline;text-decoration-color:var(--faint);text-underline-offset:3px}
+a:hover{text-decoration-color:var(--amber)}
+
+/* ---------- 3 · layout primitives & utilities ---------- */
+.row{display:flex;gap:var(--gap);align-items:stretch}
+.col{display:flex;flex-direction:column;gap:var(--gap)}
+.grid{display:grid;gap:var(--gap)}             /* set grid-template-columns inline or with .cols */
+.grow{flex:1 1 0;min-width:0}
+.center{display:flex;align-items:center;justify-content:center}
+.v-center{justify-content:center}              /* on a .card: centre its content vertically */
+.push-down{margin-top:auto}                   /* pin an element to the bottom of its card */
+.span-2{grid-column:span 2}.span-3{grid-column:span 3}.span-all{grid-column:1 / -1}
+.empty{visibility:hidden}                      /* placeholder cell that keeps a grid column */
+.mt{margin-top:var(--gap)}
+
+/* ---------- 4 · panel: groups cards (a stage, a layer, a side) ---------- */
+.panel{background:var(--panel);border-radius:12px;padding:16px 12px 12px;display:flex;flex-direction:column}
+.panel > :last-child{flex-grow:1}             /* last block fills the panel: no empty tail */
+.panel.warm{background:var(--panel-warm)}
+.panel > h2{font-weight:400;font-size:22px;margin:0 6px 12px;display:flex;align-items:center;gap:8px}
+.panel.warm > h2{color:var(--amber)}
+.panel.dim > h2{color:var(--muted)}
+.panel.outline{background:none;border:1px dashed var(--line)}
+.panel .panel{background:var(--card-nested)}
+.panel .panel.warm{background:var(--panel-warm)}
+
+/* ---------- 5 · card: one idea / component / step ---------- */
+.card{background:var(--card);border:1px solid var(--line-soft);border-radius:10px;padding:16px;display:flex;flex-direction:column;min-width:0}
+.panel .panel .card{background:var(--card-nested)}
+.card h3{font-weight:500;font-size:23px;display:flex;gap:10px;align-items:flex-start;line-height:1.15}
+.card .tag{color:var(--muted);font-size:17px;margin:6px 0 10px;line-height:1.3}
+.card .art{flex:1;display:flex;align-items:center;justify-content:center;min-height:110px}
+.card.compact{padding:10px 14px}.card.compact h3{font-size:19px}.card.compact .tag{font-size:16px;margin:4px 0 0}
+.card.wide{flex-direction:row;align-items:center;gap:28px}   /* horizontal card: text left, aside right */
+.card.dashed{border-style:dashed;background:none}
+/* states — use only when order or progress matters */
+.card.current{border:2px solid var(--amber);box-shadow:0 0 24px #e6b83a22}
+.card.current h3{color:var(--amber)} .card.current .tag{color:var(--text)}
+.card.todo h3{color:var(--ink)} .card.todo .tag{color:var(--dim)} .card.todo .art{opacity:.55}
+.card.bad{border-color:#e06c6688} .card.bad h3{color:var(--red)}
+.card.good{border-color:#55b07f88} .card.good h3{color:var(--green)}
+
+/* ---------- 6 · badges ---------- */
+.badge{flex:none;width:26px;height:26px;margin-top:1px}
+.num{flex:none;width:26px;height:26px;border-radius:50%;border:1.6px solid currentColor;font-size:15px;
+     display:inline-flex;align-items:center;justify-content:center;margin-top:1px;color:var(--blue)}
+.card.todo .num{color:var(--dim)} .card.current .num{color:var(--amber)}
+
+/* ---------- 7 · data bits ---------- */
+code.block{font-family:var(--mono);font-size:17px;color:var(--blue);line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;display:block;margin-bottom:8px}
+code.block.plain{color:var(--text)}
+.mini{font-family:var(--mono);font-size:13.5px;color:var(--muted);line-height:1.6;white-space:nowrap}   /* small mono lists, one item per line (<br>); never wraps mid-token, so check.js reports lines that don't fit */
+.mini.wrap,details.more .mini{white-space:normal}
+.pill{font-family:var(--mono);font-size:16px;display:inline-block;padding:5px 12px;border:1.5px solid var(--ink);border-radius:6px;color:var(--text);white-space:nowrap}
+.pill.amber{border-color:var(--amber);color:var(--amber)} .pill.green{border-color:var(--green);color:var(--green)}
+.pill.red{border-color:var(--red);color:var(--red)} .pill.blue{border-color:var(--blue);color:var(--blue)}
+.pill.purple{border-color:var(--purple);color:var(--purple)}
+.pills{display:flex;flex-wrap:wrap;gap:6px} .pills .pill{font-size:14px;padding:3px 8px}
+.metric{font-family:var(--mono);font-size:20px}.metric s{color:var(--muted)}.metric .better{color:var(--green)}
+.arrow{font-family:var(--mono);color:var(--muted);font-size:22px;align-self:center}
+.c-amber{color:var(--amber)}.c-green{color:var(--green)}.c-red{color:var(--red)}.c-blue{color:var(--blue)}.c-purple{color:var(--purple)}.c-muted{color:var(--muted)}
+.unverified{text-decoration:underline dotted var(--amber);text-underline-offset:4px}  /* claim not confirmed by a source */
+
+/* ---------- 8 · SVG illustration conventions ---------- */
+svg.ill{width:100%;height:auto;overflow:visible}
+svg text{font-family:var(--mono)}
+:where(svg text:not([fill])){fill:var(--text)}
+svg .serif{font-family:var(--serif);fill:var(--muted)}
+svg .m{fill:var(--muted)} svg .a{fill:var(--amber)} svg .g{fill:var(--green)}
+svg .b{fill:var(--blue)} svg .p{fill:var(--purple)} svg .r{fill:var(--red)} svg .t{fill:var(--teal)}
+
+/* ---------- 9 · flow: labelled arrows between cards ----------
+   <div class="link amber"><span class="pill amber">git add</span><i></i></div>       → right
+   <div class="link back"><i></i><span class="pill purple">git fetch</span></div>     ← left, dashed */
+.link{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-width:110px;padding:0 2px}
+.link.grow{flex:1 1 0}
+.link > i{display:block;width:100%;height:2px;background:var(--muted);position:relative}
+.link > i::after{content:"";position:absolute;right:-1px;top:-5px;border:6px solid transparent;border-left:9px solid var(--muted);border-right:0}
+.link.amber > i{background:var(--amber)} .link.amber > i::after{border-left-color:var(--amber)}
+.link.green > i{background:var(--green)} .link.green > i::after{border-left-color:var(--green)}
+.link.back > i{background:none;border-top:2px dashed var(--purple);height:0}
+.link.back > i::after{right:auto;left:-1px;top:-7px;border-left:0;border-right:9px solid var(--purple)}
+.link .pill{font-size:14px;padding:3px 9px}
+
+/* ---------- 10 · compare: rows line up across sides (CSS subgrid) ----------
+   <div class="compare" style="--sides:2;--rows:4;--label-w:110px">
+     <div class="rowlabels"><span></span><span>how</span>…</div>
+     <section class="panel side"><h2>A</h2> <article class="card">…</article> × rows </section> … </div> */
+.compare{display:grid;gap:0 var(--gap);grid-template-columns:var(--label-w,0px) repeat(var(--sides,2),1fr);grid-template-rows:auto repeat(var(--rows,3),auto)}
+.compare > .side,.compare > .rowlabels{grid-row:1 / span calc(var(--rows,3) + 1);display:grid;grid-template-rows:subgrid;row-gap:var(--gap)}
+.compare > .side > h2{margin-bottom:0}
+.compare > .panel.side > :last-child{flex-grow:0}
+.compare > .rowlabels{padding:16px 0 12px}
+.compare > .rowlabels > span{font-family:var(--serif);color:var(--muted);font-size:17px;align-self:center;text-align:right}
+
+/* ---------- 11 · layers & aligned columns ----------
+   <div class="layer"><div class="lname">control plane<small>note</small></div><section class="panel">…</section></div>
+   <div class="between"><span class="pill amber">↓ request</span><span class="note">↑ response</span></div>
+   Aligned: set --cols on a wrapper; use .grid.cols in every layer and .between.cols for hand-offs,
+   so column N of every layer sits under column N above (a vertical path = a call path). */
+.layer{display:grid;grid-template-columns:var(--lname-w,170px) 1fr;gap:var(--gap);align-items:stretch}
+.layer > .lname{font-size:22px;padding:16px 4px;color:var(--text)}
+.layer > .lname small{display:block;font-family:var(--mono);font-size:13px;color:var(--muted);margin-top:6px}
+.between{display:flex;gap:28px;padding:8px 0 8px calc(var(--lname-w,170px) + var(--gap));align-items:center}
+.between .pill{font-size:14px}
+.grid.cols{grid-template-columns:var(--cols)}
+.between.cols{display:grid;grid-template-columns:var(--cols);gap:var(--gap);padding-left:calc(var(--lname-w,170px) + var(--gap) + 12px);padding-right:12px}
+.between.cols > *{justify-self:start;align-self:center}
+
+/* ---------- 12 · size presets: <body data-size="slide|square|wide"> ----------
+   slide 1920×1080 (16:9 decks) · square 1080×1080 (posts) · wide 1600 × free height (default).
+   check.js reports content taller than the preset. */
+body[data-size="slide"]{--page-w:1920px;min-height:1080px}
+body[data-size="square"]{--page-w:1080px;min-height:1080px}
+
+/* ---------- 13 · interactive (all optional; the page must read fully without them) ---------- */
+/* expandable detail: <details class="more"><summary>details</summary> … </details> inside a card */
+details.more{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+details.more > summary{cursor:pointer;list-style:none;font-family:var(--mono);font-size:13px;color:var(--muted)}
+details.more > summary::before{content:"+ ";color:var(--amber)}
+details.more[open] > summary::before{content:"− "}
+details.more > summary::-webkit-details-marker{display:none}
+details.more > :not(summary){margin-top:8px}
+/* path highlight: give related elements data-path="name …"; hover/click one to light its path */
+[data-path]{transition:opacity .15s,filter .15s}
+body.pathing [data-path]:not(.on){opacity:.28;filter:saturate(.4)}
+body.pathing [data-path].on{opacity:1}
+[data-path].on.card{box-shadow:0 0 0 1px var(--amber) inset}
+/* toggle groups: data-group="gaps" (+ data-group-label="audit gaps" on one element) → toolbar checkbox */
+.kit-hidden{display:none!important}
+/* stepper: <div data-steps> … cards with data-step="1" … </div> → toolbar ◀ n/N ▶ */
+[data-step]{transition:opacity .2s}
+/* toolbar (injected by kit.js) */
+.kit-toolbar{position:fixed;top:12px;right:12px;z-index:10;display:flex;gap:6px;align-items:center;flex-wrap:wrap;
+  background:#151515ee;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-family:var(--mono);font-size:13px;color:var(--muted)}
+.kit-toolbar button,.kit-toolbar label{font:inherit;color:var(--text);background:none;border:1px solid var(--line);border-radius:5px;padding:3px 8px;cursor:pointer}
+.kit-toolbar button:hover,.kit-toolbar label:hover{border-color:var(--amber)}
+.kit-toolbar input{accent-color:var(--amber);margin-right:5px;vertical-align:-1px}
+.kit-toolbar .kit-step{color:var(--amber);min-width:56px;text-align:center}
+
+/* ---------- 14 · print & static export ---------- */
+body.static .kit-toolbar{display:none}
+@media print{
+  @page{size:auto;margin:0}
+  html,body{background:var(--bg);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .kit-toolbar{display:none}
+  details.more > *{display:block}               /* print every detail */
+  details.more > summary{display:none}
+}
+
+/* ---------- 15 · additions: wide-card details, interactive-only hints, done-state numbers ---------- */
+.card.wide details.more{margin:0;border:0;padding:0}
+body.static .interactive-only{display:none}
+@media print{.interactive-only{display:none}}
+.card.done .num{color:var(--green);font-size:0}                 /* done steps show a tick in the number badge */
+.card.done .num::after{content:"✓";font-size:15px}
+.card.todo.good,.card.todo.bad{border-color:var(--line-soft)}            /* upcoming step wins over good/bad colouring */
+.card.todo.good h3,.card.todo.bad h3{color:var(--ink)}
+
+/* ---------- 16 · motion (kit.js): packets and glow, in place ---------- */
+.live{box-shadow:0 0 0 2px var(--amber),0 0 22px #e6b83a40!important;transition:box-shadow .25s}
+.link > i .kit-packet,span.kit-packet{position:absolute;top:-4px;left:-5px;width:10px;height:10px;border-radius:50%;box-shadow:0 0 10px currentColor;pointer-events:none}
+.link.back > i .kit-packet{top:-6px}
+circle.kit-packet{filter:drop-shadow(0 0 4px #e6b83a88);pointer-events:none}
+body.static .kit-packet{display:none}
+[data-path]:focus-visible,[data-step]:focus-visible{outline:2px solid var(--amber);outline-offset:3px}

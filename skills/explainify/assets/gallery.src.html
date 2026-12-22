@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>explainify · component kit</title>
+<style>/*KIT*/
+.sym{display:flex;flex-direction:column;align-items:center;gap:6px;width:92px}
+.sym svg{width:46px;height:46px;color:var(--ink)}
+.sym span{font-family:var(--mono);font-size:12px;color:var(--muted)}
+</style></head>
+<body>
+<!--SYMBOLS-->
+<div class="title">explainify <span class="sub">· component kit</span></div>
+<div class="question">Pick the parts, pick a layout, compose.</div>
+
+<div class="grid" style="grid-template-columns:1fr 1fr 1fr">
+  <!-- cards & states -->
+  <section class="panel" data-check-skip><h2>cards · states</h2>
+    <div class="col">
+      <article class="card"><h3>plain card</h3><p class="tag">title + tagline + art</p></article>
+      <article class="card"><h3><svg class="badge"><use href="#i-check"/></svg><span>done</span></h3><p class="tag">covered already</p></article>
+      <article class="card current"><h3><span class="num">3</span><span>current</span></h3><p class="tag">the one in focus — use once</p></article>
+      <article class="card todo"><h3><span class="num">4</span><span>todo</span></h3><p class="tag">still to come</p></article>
+      <div class="row"><article class="card good grow compact"><h3><svg class="badge"><use href="#i-check"/></svg>good</h3></article>
+      <article class="card bad grow compact"><h3><svg class="badge"><use href="#i-cross"/></svg>bad</h3></article></div>
+    </div>
+  </section>
+
+  <!-- data bits -->
+  <section class="panel"><h2>data bits</h2>
+    <div class="col">
+      <code class="block">CREATE INDEX …
+  (group_id)</code>
+      <div class="row" style="flex-wrap:wrap"><span class="pill amber">POST /votes</span><span class="pill green">200 OK</span><span class="pill red">429</span>
+      <span class="pill">shard = id % 4</span><span class="pill blue">ADDRESS</span><span class="pill purple">round robin</span></div>
+      <div class="metric"><s>12 s</s> <span class="better">→ 1 s</span></div>
+      <p class="caption">caption · muted serif explanation</p>
+      <p class="note">note · small mono aside</p>
+      <div class="row"><article class="card compact grow"><h3>step A</h3></article><span class="arrow">→</span><article class="card compact grow"><h3>step B</h3></article></div>
+      <section class="panel warm"><h2>warm panel</h2><p class="caption">groups the part in focus</p></section>
+      <section class="panel outline"><h2>outline panel</h2><p class="caption">a boundary: process, network, JVM</p></section>
+    </div>
+  </section>
+
+  <!-- svg conventions -->
+  <section class="panel"><h2>SVG lines · labels</h2>
+    <div class="col">
+    <article class="card"><div class="art">
+      <svg class="ill" viewBox="0 0 440 250">
+        <path d="M10 20h160" stroke="#e6b83a" stroke-width="2" marker-end="url(#ah-amber)"/><text x="190" y="25" class="a" font-size="14">request</text>
+        <path d="M170 55H10" stroke="#55b07f" stroke-width="2" marker-end="url(#ah-green)"/><text x="190" y="60" class="g" font-size="14">response / success</text>
+        <path d="M10 90h160" stroke="#e06c66" stroke-width="2" marker-end="url(#ah-red)"/><text x="190" y="95" class="r" font-size="14">error / failure</text>
+        <path d="M10 125h160" stroke="#8e897f" stroke-width="1.6" marker-end="url(#ah-muted)"/><text x="190" y="130" class="m" font-size="14">neutral flow</text>
+        <path d="M10 160h160" stroke="#a088dc" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#ah-purple)"/><text x="190" y="165" class="p" font-size="14">async / callback</text>
+        <path d="M10 195h160" stroke="#8e897f" stroke-dasharray="3 3"/><text x="190" y="200" class="m" font-size="14">logical link</text>
+        <rect x="10" y="215" width="60" height="30" fill="url(#hatch)" stroke="#5d5a54" stroke-dasharray="3 3"/><text x="84" y="236" class="m" font-size="14">out of bounds / unused</text>
+      </svg></div></article>
+    <article class="card"><h3>labels in SVG</h3><p class="tag">mono text, coloured by meaning</p><div class="art">
+      <svg class="ill" viewBox="0 0 440 130">
+        <rect x="4" y="4" width="170" height="34" rx="5" fill="none" stroke="#e6b83a"/><text x="89" y="27" class="a" font-size="15" text-anchor="middle">highlighted row</text>
+        <circle cx="206" cy="21" r="12" fill="none" stroke="#6c98de" stroke-width="1.6"/><text x="206" y="26" class="b" font-size="14" text-anchor="middle">1</text>
+        <text x="230" y="26" class="m" font-size="14">numbered step</text>
+        <text x="4" y="72" class="m" font-size="17" text-decoration="line-through">12 s</text><text x="56" y="72" class="g" font-size="17">→ 1 s</text>
+        <text x="150" y="72" class="m" font-size="14">before → after</text>
+        <circle cx="12" cy="110" r="6" fill="#55b07f"/><text x="26" y="115" class="g" font-size="14">open</text>
+        <circle cx="96" cy="110" r="6" fill="#e06c66"/><text x="110" y="115" class="r" font-size="14">close()</text>
+        <text x="210" y="115" class="serif" font-size="16">serif caption</text>
+      </svg></div></article>
+  </div>
+  </section>
+</div>
+
+<section class="panel" style="margin-top:12px"><h2>symbols · &lt;use href="#i-name" color="…"/&gt;</h2>
+  <div class="row" style="flex-wrap:wrap;gap:14px">
+    <div class="sym"><svg><use href="#i-client"/></svg><span>client</span></div>
+    <div class="sym"><svg><use href="#i-server"/></svg><span>server</span></div>
+    <div class="sym"><svg style="color:#3fa294"><use href="#i-db"/></svg><span>db</span></div>
+    <div class="sym"><svg style="color:#3fa294"><use href="#i-db0"/></svg><span>db0</span></div>
+    <div class="sym"><svg><use href="#i-user"/></svg><span>user</span></div>
+    <div class="sym"><svg><use href="#i-cloud"/></svg><span>cloud</span></div>
+    <div class="sym"><svg><use href="#i-globe"/></svg><span>globe</span></div>
+    <div class="sym"><svg style="color:#e6b83a"><use href="#i-hub"/></svg><span>hub</span></div>
+    <div class="sym"><svg><use href="#i-cpu"/></svg><span>cpu</span></div>
+    <div class="sym"><svg><use href="#i-box"/></svg><span>box</span></div>
+    <div class="sym"><svg><use href="#i-fn"/></svg><span>fn</span></div>
+    <div class="sym"><svg><use href="#i-file"/></svg><span>file</span></div>
+    <div class="sym"><svg><use href="#i-gear"/></svg><span>gear</span></div>
+    <div class="sym"><svg><use href="#i-image"/></svg><span>image</span></div>
+    <div class="sym"><svg><use href="#i-mail"/></svg><span>mail</span></div>
+    <div class="sym"><svg style="color:#e6b83a"><use href="#i-key"/></svg><span>key</span></div>
+    <div class="sym"><svg><use href="#i-lock"/></svg><span>lock</span></div>
+    <div class="sym"><svg style="color:#e6b83a"><use href="#i-coffee"/></svg><span>coffee</span></div>
+    <div class="sym"><svg><use href="#i-clock"/></svg><span>clock</span></div>
+    <div class="sym"><svg><use href="#i-gauge"/></svg><span>gauge</span></div>
+    <div class="sym"><svg style="color:#e6b83a"><use href="#i-warn"/></svg><span>warn</span></div>
+    <div class="sym"><svg><use href="#i-check"/></svg><span>check</span></div>
+    <div class="sym"><svg><use href="#i-cross"/></svg><span>cross</span></div>
+  </div>
+</section>
+
+<section class="panel" style="margin-top:12px"><h2>layouts — choose by the shape of the idea</h2>
+  <div class="grid" style="grid-template-columns:repeat(6,1fr)">
+    <article class="card compact"><h3>flow</h3><p class="tag">.grid 1fr auto 1fr + .link — pipeline, request path</p>
+      <svg class="ill" viewBox="0 0 200 50"><g fill="none" stroke="#b9b4aa"><rect x="2" y="15" width="40" height="22" rx="3"/><rect x="80" y="15" width="40" height="22" rx="3"/><rect x="158" y="15" width="40" height="22" rx="3"/></g><path d="M43 26h32" stroke="#8e897f" marker-end="url(#ah-muted)"/><path d="M121 26h32" stroke="#8e897f" marker-end="url(#ah-muted)"/></svg></article>
+    <article class="card compact"><h3>stages</h3><p class="tag">panels of cards, states — story, roadmap</p>
+      <svg class="ill" viewBox="0 0 200 50"><g fill="none" stroke="#b9b4aa"><rect x="2" y="4" width="50" height="44" rx="3"/><rect x="60" y="4" width="66" height="44" rx="3" stroke="#e6b83a"/><rect x="134" y="4" width="64" height="44" rx="3" stroke="#5d5a54"/></g></svg></article>
+    <article class="card compact"><h3>compare</h3><p class="tag">2–3 panels, same rows — A vs B</p>
+      <svg class="ill" viewBox="0 0 200 50"><g fill="none"><rect x="2" y="4" width="94" height="44" rx="3" stroke="#e06c66"/><rect x="104" y="4" width="94" height="44" rx="3" stroke="#55b07f"/></g></svg></article>
+    <article class="card compact"><h3>layers</h3><p class="tag">.col of wide panels — stack, OSI, arch</p>
+      <svg class="ill" viewBox="0 0 200 50"><g fill="none" stroke="#b9b4aa"><rect x="2" y="2" width="196" height="12" rx="2"/><rect x="2" y="19" width="196" height="12" rx="2"/><rect x="2" y="36" width="196" height="12" rx="2"/></g></svg></article>
+    <article class="card compact"><h3>hub</h3><p class="tag">one big SVG — central thing + satellites</p>
+      <svg class="ill" viewBox="0 0 200 50"><circle cx="100" cy="25" r="12" fill="none" stroke="#e6b83a"/><g fill="none" stroke="#b9b4aa"><rect x="20" y="4" width="30" height="14"/><rect x="150" y="4" width="30" height="14"/><rect x="20" y="32" width="30" height="14"/><rect x="150" y="32" width="30" height="14"/></g><path d="M50 11l38 9M150 11l-38 9M50 39l38-9M150 39l-38-9" stroke="#8e897f"/></svg></article>
+    <article class="card compact"><h3>hero</h3><p class="tag">one large diagram + callout pills</p>
+      <svg class="ill" viewBox="0 0 200 50"><rect x="40" y="4" width="120" height="42" rx="4" fill="none" stroke="#b9b4aa"/><rect x="2" y="8" width="30" height="12" rx="2" fill="none" stroke="#e6b83a"/><rect x="168" y="30" width="30" height="12" rx="2" fill="none" stroke="#55b07f"/></svg></article>
+  </div>
+</section>
+
+<section class="panel" style="margin-top:12px"><h2>layout helpers — .link · .compare · .layer / .between</h2>
+  <div class="grid" style="grid-template-columns:1.1fr 1fr 1.2fr;align-items:start">
+    <div class="row"><article class="card compact grow"><h3>edit</h3></article>
+      <div class="link amber"><span class="pill amber">git add</span><i></i></div>
+      <article class="card compact grow"><h3>stage</h3></article></div>
+    <div class="compare" style="--sides:2;--rows:2;--label-w:56px">
+      <div class="rowlabels"><span></span><span>how</span><span>cost</span></div>
+      <section class="panel side"><h2>A</h2><article class="card compact"><p class="caption">lock first</p></article><article class="card compact bad"><p class="caption">waits</p></article></section>
+      <section class="panel side"><h2>B</h2><article class="card compact"><p class="caption">check on write</p></article><article class="card compact bad"><p class="caption">retries</p></article></section>
+    </div>
+    <div style="--lname-w:90px">
+      <div class="layer"><div class="lname">client</div><section class="panel"><article class="card compact"><h3>kubectl</h3></article></section></div>
+      <div class="between"><span class="pill amber">↓ POST</span><span class="note">↑ 201</span></div>
+      <div class="layer"><div class="lname">server</div><section class="panel"><article class="card compact"><h3>API</h3></article></section></div>
+    </div>
+  </div>
+  <div class="row" style="margin-top:10px"><div class="link back grow"><i></i><span class="pill purple">.link.back — return path, dashed</span></div></div>
+</section>
+
+<section class="panel" style="margin-top:12px;--lname-w:90px"><h2>aligned columns — .grid.cols · .between.cols · .span-2 (architecture overviews)</h2>
+  <div style="--cols:1fr 1fr 1fr">
+    <div class="layer"><div class="lname">tools</div><section class="panel"><div class="grid cols">
+      <article class="card compact" data-path="a"><h3>list</h3></article><article class="card compact" data-path="b"><h3>search</h3></article><article class="card compact" data-path="c"><h3>ask</h3></article></div></section></div>
+    <div class="between cols"><span class="pill amber" data-path="a">↓ GET</span><span class="pill amber" data-path="b">↓ POST</span><span class="pill purple" data-path="c">↓ gRPC</span></div>
+    <div class="layer"><div class="lname">API</div><section class="panel"><div class="grid cols">
+      <article class="card compact" data-path="a"><h3>/projects</h3></article><article class="card compact" data-path="b"><h3>/search</h3></article><article class="card compact" data-path="c"><h3>engine</h3></article></div></section></div>
+    <div class="between cols"><span></span><span class="note span-2">↓ shared store spans every column that uses it</span></div>
+    <div class="layer"><div class="lname">data</div><section class="panel"><div class="grid cols">
+      <div class="empty"></div><article class="card compact span-2" data-path="b c"><h3>graph + vectors</h3></article></div></section></div>
+  </div>
+  <p class="note mt interactive-only">hover a card: its column lights up as one call path (data-path)</p>
+</section>
+
+<section class="panel" style="margin-top:12px"><h2>HTML extras — details · paths · groups · steps · text</h2>
+  <div class="grid" style="grid-template-columns:repeat(4,1fr);align-items:start">
+    <article class="card"><h3>expandable detail</h3><p class="tag">&lt;details class="more"&gt;</p>
+      <p class="mini">summary stays visible</p>
+      <details class="more"><summary>depth ladder</summary><p class="mini">0 domains · 1 + entities · 2 + summaries</p></details></article>
+    <article class="card" data-group="demo" data-group-label="demo group"><h3>toggle group</h3><p class="tag">data-group="demo"</p>
+      <p class="mini">toolbar checkbox hides it</p></article>
+    <div class="col" data-steps="all">
+      <article class="card compact" data-step="1"><h3><span class="num">1</span><span>step one</span></h3></article>
+      <article class="card compact" data-step="2"><h3><span class="num">2</span><span>step two</span></h3></article>
+      <article class="card compact" data-step="3"><h3><span class="num">3</span><span>step three</span></h3></article>
+    </div>
+    <article class="card"><h3>Архітектура · Zażółć</h3><p class="tag">Cyrillic + Polish in system fonts</p>
+      <p class="mini">шлюз → сервіс → база</p>
+      <p class="caption mt"><span class="unverified">claim not yet confirmed</span> · .unverified</p></article>
+  </div>
+</section>
+<!--KITJS-->
+</body></html>

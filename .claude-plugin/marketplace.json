@@ -1,0 +1,8 @@
+{
+  "name": "explainify",
+  "description": "Explainify: explainer diagrams as self-contained HTML.",
+  "owner": { "name": "iilativpy" },
+  "plugins": [
+    { "name": "explainify", "source": "./", "description": "Dark, technical explainer diagrams as self-contained interactive HTML, with PNG/PDF export." }
+  ]
+}

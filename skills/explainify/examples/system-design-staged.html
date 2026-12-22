@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>System design · nine ideas in three parts</title>
+<style>/* =====================================================================
+   explainify kit · v2
+   Inlined by scripts/build.py together with symbols.svg and kit.js.
+   Compose freely; don't invent new colours. Sections:
+   1 tokens · 2 base & type · 3 layout & utilities · 4 panel · 5 card · 6 badges
+   7 data bits · 8 svg · 9 flow (.link) · 10 compare · 11 layers & aligned columns
+   12 size presets · 13 interactive · 14 print & static export
+   ===================================================================== */
+
+/* ---------- 1 · tokens (text colours ≥ 4.5:1 on every surface) ---------- */
+:root{
+  --bg:#1b1b1b; --panel:#202020; --panel-warm:#2a241a; --card:#222; --card-nested:#262626;
+  --line:#383838; --line-soft:#2e2e2e; --faint:#5d5a54;          /* --faint: strokes only, never text */
+  --text:#ece7dc; --muted:#aaa59b; --dim:#97928a; --ink:#b9b4aa;
+  --amber:#e6b83a; --green:#55b07f; --blue:#6c98de; --purple:#a088dc;
+  --pink:#c46fae; --teal:#3fa294; --red:#e06c66;
+  /* System fonts only: nothing is downloaded or embedded. */
+  --serif:Georgia,"Times New Roman","Noto Serif","DejaVu Serif",serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Cascadia Mono","Liberation Mono","DejaVu Sans Mono",monospace;
+  --gap:12px; --page-w:1600px;
+}
+
+/* ---------- 2 · base & typography ---------- */
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--bg)}
+body{background:var(--bg);color:var(--text);font-family:var(--serif);padding:36px 44px 44px;width:var(--page-w);
+     -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.title{font-weight:500;font-size:46px;letter-spacing:-.5px;line-height:1.1}
+.title .sub{color:var(--muted);font-weight:400}
+.question{color:var(--amber);font-size:27px;margin:10px 0 26px}
+.caption{color:var(--muted);font-size:17px;line-height:1.3}
+.note{font-family:var(--mono);font-size:13px;color:var(--muted);line-height:1.5}
+.footer{margin-top:18px}
+a{color:inherit;text-decoration:underline;text-decoration-color:var(--faint);text-underline-offset:3px}
+a:hover{text-decoration-color:var(--amber)}
+
+/* ---------- 3 · layout primitives & utilities ---------- */
+.row{display:flex;gap:var(--gap);align-items:stretch}
+.col{display:flex;flex-direction:column;gap:var(--gap)}
+.grid{display:grid;gap:var(--gap)}             /* set grid-template-columns inline or with .cols */
+.grow{flex:1 1 0;min-width:0}
+.center{display:flex;align-items:center;justify-content:center}
+.v-center{justify-content:center}              /* on a .card: centre its content vertically */
+.push-down{margin-top:auto}                   /* pin an element to the bottom of its card */
+.span-2{grid-column:span 2}.span-3{grid-column:span 3}.span-all{grid-column:1 / -1}
+.empty{visibility:hidden}                      /* placeholder cell that keeps a grid column */
+.mt{margin-top:var(--gap)}
+
+/* ---------- 4 · panel: groups cards (a stage, a layer, a side) ---------- */
+.panel{background:var(--panel);border-radius:12px;padding:16px 12px 12px;display:flex;flex-direction:column}
+.panel > :last-child{flex-grow:1}             /* last block fills the panel: no empty tail */
+.panel.warm{background:var(--panel-warm)}
+.panel > h2{font-weight:400;font-size:22px;margin:0 6px 12px;display:flex;align-items:center;gap:8px}
+.panel.warm > h2{color:var(--amber)}
+.panel.dim > h2{color:var(--muted)}
+.panel.outline{background:none;border:1px dashed var(--line)}
+.panel .panel{background:var(--card-nested)}
+.panel .panel.warm{background:var(--panel-warm)}
+
+/* ---------- 5 · card: one idea / component / step ---------- */
+.card{background:var(--card);border:1px solid var(--line-soft);border-radius:10px;padding:16px;display:flex;flex-direction:column;min-width:0}
+.panel .panel .card{background:var(--card-nested)}
+.card h3{font-weight:500;font-size:23px;display:flex;gap:10px;align-items:flex-start;line-height:1.15}
+.card .tag{color:var(--muted);font-size:17px;margin:6px 0 10px;line-height:1.3}
+.card .art{flex:1;display:flex;align-items:center;justify-content:center;min-height:110px}
+.card.compact{padding:10px 14px}.card.compact h3{font-size:19px}.card.compact .tag{font-size:16px;margin:4px 0 0}
+.card.wide{flex-direction:row;align-items:center;gap:28px}   /* horizontal card: text left, aside right */
+.card.dashed{border-style:dashed;background:none}
+/* states — use only when order or progress matters */
+.card.current{border:2px solid var(--amber);box-shadow:0 0 24px #e6b83a22}
+.card.current h3{color:var(--amber)} .card.current .tag{color:var(--text)}
+.card.todo h3{color:var(--ink)} .card.todo .tag{color:var(--dim)} .card.todo .art{opacity:.55}
+.card.bad{border-color:#e06c6688} .card.bad h3{color:var(--red)}
+.card.good{border-color:#55b07f88} .card.good h3{color:var(--green)}
+
+/* ---------- 6 · badges ---------- */
+.badge{flex:none;width:26px;height:26px;margin-top:1px}
+.num{flex:none;width:26px;height:26px;border-radius:50%;border:1.6px solid currentColor;font-size:15px;
+     display:inline-flex;align-items:center;justify-content:center;margin-top:1px;color:var(--blue)}
+.card.todo .num{color:var(--dim)} .card.current .num{color:var(--amber)}
+
+/* ---------- 7 · data bits ---------- */
+code.block{font-family:var(--mono);font-size:17px;color:var(--blue);line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;display:block;margin-bottom:8px}
+code.block.plain{color:var(--text)}
+.mini{font-family:var(--mono);font-size:13.5px;color:var(--muted);line-height:1.6;white-space:nowrap}   /* small mono lists, one item per line (<br>); never wraps mid-token, so check.js reports lines that don't fit */
+.mini.wrap,details.more .mini{white-space:normal}
+.pill{font-family:var(--mono);font-size:16px;display:inline-block;padding:5px 12px;border:1.5px solid var(--ink);border-radius:6px;color:var(--text);white-space:nowrap}
+.pill.amber{border-color:var(--amber);color:var(--amber)} .pill.green{border-color:var(--green);color:var(--green)}
+.pill.red{border-color:var(--red);color:var(--red)} .pill.blue{border-color:var(--blue);color:var(--blue)}
+.pill.purple{border-color:var(--purple);color:var(--purple)}
+.pills{display:flex;flex-wrap:wrap;gap:6px} .pills .pill{font-size:14px;padding:3px 8px}
+.metric{font-family:var(--mono);font-size:20px}.metric s{color:var(--muted)}.metric .better{color:var(--green)}
+.arrow{font-family:var(--mono);color:var(--muted);font-size:22px;align-self:center}
+.c-amber{color:var(--amber)}.c-green{color:var(--green)}.c-red{color:var(--red)}.c-blue{color:var(--blue)}.c-purple{color:var(--purple)}.c-muted{color:var(--muted)}
+.unverified{text-decoration:underline dotted var(--amber);text-underline-offset:4px}  /* claim not confirmed by a source */
+
+/* ---------- 8 · SVG illustration conventions ---------- */
+svg.ill{width:100%;height:auto;overflow:visible}
+svg text{font-family:var(--mono)}
+:where(svg text:not([fill])){fill:var(--text)}
+svg .serif{font-family:var(--serif);fill:var(--muted)}
+svg .m{fill:var(--muted)} svg .a{fill:var(--amber)} svg .g{fill:var(--green)}
+svg .b{fill:var(--blue)} svg .p{fill:var(--purple)} svg .r{fill:var(--red)} svg .t{fill:var(--teal)}
+
+/* ---------- 9 · flow: labelled arrows between cards ----------
+   <div class="link amber"><span class="pill amber">git add</span><i></i></div>       → right
+   <div class="link back"><i></i><span class="pill purple">git fetch</span></div>     ← left, dashed */
+.link{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-width:110px;padding:0 2px}
+.link.grow{flex:1 1 0}
+.link > i{display:block;width:100%;height:2px;background:var(--muted);position:relative}
+.link > i::after{content:"";position:absolute;right:-1px;top:-5px;border:6px solid transparent;border-left:9px solid var(--muted);border-right:0}
+.link.amber > i{background:var(--amber)} .link.amber > i::after{border-left-color:var(--amber)}
+.link.green > i{background:var(--green)} .link.green > i::after{border-left-color:var(--green)}
+.link.back > i{background:none;border-top:2px dashed var(--purple);height:0}
+.link.back > i::after{right:auto;left:-1px;top:-7px;border-left:0;border-right:9px solid var(--purple)}
+.link .pill{font-size:14px;padding:3px 9px}
+
+/* ---------- 10 · compare: rows line up across sides (CSS subgrid) ----------
+   <div class="compare" style="--sides:2;--rows:4;--label-w:110px">
+     <div class="rowlabels"><span></span><span>how</span>…</div>
+     <section class="panel side"><h2>A</h2> <article class="card">…</article> × rows </section> … </div> */
+.compare{display:grid;gap:0 var(--gap);grid-template-columns:var(--label-w,0px) repeat(var(--sides,2),1fr);grid-template-rows:auto repeat(var(--rows,3),auto)}
+.compare > .side,.compare > .rowlabels{grid-row:1 / span calc(var(--rows,3) + 1);display:grid;grid-template-rows:subgrid;row-gap:var(--gap)}
+.compare > .side > h2{margin-bottom:0}
+.compare > .panel.side > :last-child{flex-grow:0}
+.compare > .rowlabels{padding:16px 0 12px}
+.compare > .rowlabels > span{font-family:var(--serif);color:var(--muted);font-size:17px;align-self:center;text-align:right}
+
+/* ---------- 11 · layers & aligned columns ----------
+   <div class="layer"><div class="lname">control plane<small>note</small></div><section class="panel">…</section></div>
+   <div class="between"><span class="pill amber">↓ request</span><span class="note">↑ response</span></div>
+   Aligned: set --cols on a wrapper; use .grid.cols in every layer and .between.cols for hand-offs,
+   so column N of every layer sits under column N above (a vertical path = a call path). */
+.layer{display:grid;grid-template-columns:var(--lname-w,170px) 1fr;gap:var(--gap);align-items:stretch}
+.layer > .lname{font-size:22px;padding:16px 4px;color:var(--text)}
+.layer > .lname small{display:block;font-family:var(--mono);font-size:13px;color:var(--muted);margin-top:6px}
+.between{display:flex;gap:28px;padding:8px 0 8px calc(var(--lname-w,170px) + var(--gap));align-items:center}
+.between .pill{font-size:14px}
+.grid.cols{grid-template-columns:var(--cols)}
+.between.cols{display:grid;grid-template-columns:var(--cols);gap:var(--gap);padding-left:calc(var(--lname-w,170px) + var(--gap) + 12px);padding-right:12px}
+.between.cols > *{justify-self:start;align-self:center}
+
+/* ---------- 12 · size presets: <body data-size="slide|square|wide"> ----------
+   slide 1920×1080 (16:9 decks) · square 1080×1080 (posts) · wide 1600 × free height (default).
+   check.js reports content taller than the preset. */
+body[data-size="slide"]{--page-w:1920px;min-height:1080px}
+body[data-size="square"]{--page-w:1080px;min-height:1080px}
+
+/* ---------- 13 · interactive (all optional; the page must read fully without them) ---------- */
+/* expandable detail: <details class="more"><summary>details</summary> … </details> inside a card */
+details.more{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+details.more > summary{cursor:pointer;list-style:none;font-family:var(--mono);font-size:13px;color:var(--muted)}
+details.more > summary::before{content:"+ ";color:var(--amber)}
+details.more[open] > summary::before{content:"− "}
+details.more > summary::-webkit-details-marker{display:none}
+details.more > :not(summary){margin-top:8px}
+/* path highlight: give related elements data-path="name …"; hover/click one to light its path */
+[data-path]{transition:opacity .15s,filter .15s}
+body.pathing [data-path]:not(.on){opacity:.28;filter:saturate(.4)}
+body.pathing [data-path].on{opacity:1}
+[data-path].on.card{box-shadow:0 0 0 1px var(--amber) inset}
+/* toggle groups: data-group="gaps" (+ data-group-label="audit gaps" on one element) → toolbar checkbox */
+.kit-hidden{display:none!important}
+/* stepper: <div data-steps> … cards with data-step="1" … </div> → toolbar ◀ n/N ▶ */
+[data-step]{transition:opacity .2s}
+/* toolbar (injected by kit.js) */
+.kit-toolbar{position:fixed;top:12px;right:12px;z-index:10;display:flex;gap:6px;align-items:center;flex-wrap:wrap;
+  background:#151515ee;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-family:var(--mono);font-size:13px;color:var(--muted)}
+.kit-toolbar button,.kit-toolbar label{font:inherit;color:var(--text);background:none;border:1px solid var(--line);border-radius:5px;padding:3px 8px;cursor:pointer}
+.kit-toolbar button:hover,.kit-toolbar label:hover{border-color:var(--amber)}
+.kit-toolbar input{accent-color:var(--amber);margin-right:5px;vertical-align:-1px}
+.kit-toolbar .kit-step{color:var(--amber);min-width:56px;text-align:center}
+
+/* ---------- 14 · print & static export ---------- */
+body.static .kit-toolbar{display:none}
+@media print{
+  @page{size:auto;margin:0}
+  html,body{background:var(--bg);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .kit-toolbar{display:none}
+  details.more > *{display:block}               /* print every detail */
+  details.more > summary{display:none}
+}
+
+/* ---------- 15 · additions: wide-card details, interactive-only hints, done-state numbers ---------- */
+.card.wide details.more{margin:0;border:0;padding:0}
+body.static .interactive-only{display:none}
+@media print{.interactive-only{display:none}}
+.card.done .num{color:var(--green);font-size:0}                 /* done steps show a tick in the number badge */
+.card.done .num::after{content:"✓";font-size:15px}
+.card.todo.good,.card.todo.bad{border-color:var(--line-soft)}            /* upcoming step wins over good/bad colouring */
+.card.todo.good h3,.card.todo.bad h3{color:var(--ink)}
+
+/* ---------- 16 · motion (kit.js): packets and glow, in place ---------- */
+.live{box-shadow:0 0 0 2px var(--amber),0 0 22px #e6b83a40!important;transition:box-shadow .25s}
+.link > i .kit-packet,span.kit-packet{position:absolute;top:-4px;left:-5px;width:10px;height:10px;border-radius:50%;box-shadow:0 0 10px currentColor;pointer-events:none}
+.link.back > i .kit-packet{top:-6px}
+circle.kit-packet{filter:drop-shadow(0 0 4px #e6b83a88);pointer-events:none}
+body.static .kit-packet{display:none}
+[data-path]:focus-visible,[data-step]:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+
+.panel > .grid{height:100%}
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-check" viewBox="0 0 26 26"><circle cx="13" cy="13" r="11.5" fill="none" stroke="#55b07f" stroke-width="1.8"/><path d="M7.5 13.5l3.7 3.6 7.3-8" fill="none" stroke="#55b07f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-server" viewBox="0 0 50 62"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="1" width="48" height="60" rx="5"/><rect x="7" y="8" width="36" height="12" rx="2"/><rect x="7" y="25" width="36" height="12" rx="2"/><rect x="7" y="42" width="36" height="12" rx="2"/><path d="M12 14h14M12 31h14M12 48h14"/></g><g fill="currentColor"><circle cx="37" cy="14" r="2"/><circle cx="37" cy="31" r="2"/><circle cx="37" cy="48" r="2"/></g></symbol>
+<symbol id="i-db" viewBox="0 0 80 82"><g fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="40" cy="12" rx="38" ry="11"/><path d="M2 12v58c0 6 17 11 38 11s38-5 38-11V12"/><path d="M22 36h36M22 46h36M22 56h24"/></g></symbol>
+<symbol id="i-db0" viewBox="0 0 80 82"><g fill="none" stroke="currentColor" stroke-width="2.4"><ellipse cx="40" cy="12" rx="38" ry="11"/><path d="M2 12v58c0 6 17 11 38 11s38-5 38-11V12"/></g></symbol>
+<symbol id="i-client" viewBox="0 0 70 120"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="1" width="68" height="118" rx="8"/><path d="M14 24h36M14 46h40M14 66h40M14 86h40M28 106h12"/></g></symbol>
+<symbol id="i-image" viewBox="0 0 46 38"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="1" width="44" height="36" rx="2"/><path d="M4 33l12-12 8 8 6-6 12 10"/><circle cx="31" cy="11" r="4"/></g></symbol>
+<symbol id="i-mail" viewBox="0 0 36 26"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="1" width="34" height="24" rx="2"/><path d="M1 3l17 12L35 3"/></g></symbol>
+<symbol id="i-key" viewBox="0 0 30 14"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="7" cy="7" r="5"/><path d="M12 7h17M24 7v5M28 7v4"/></g></symbol>
+<symbol id="i-hub" viewBox="0 0 80 80"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="40" cy="40" r="38"/><circle cx="40" cy="40" r="28"/><circle cx="40" cy="40" r="6"/><circle cx="40" cy="20" r="4"/><circle cx="23" cy="51" r="4"/><circle cx="57" cy="51" r="4"/><path d="M40 34V24M35 43l-9 6M45 43l9 6"/></g></symbol>
+<symbol id="i-clock" viewBox="0 0 50 54"><g fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="25" cy="30" r="22"/><path d="M25 16v15l9 5M19 3h12M25 3v5M44 11l3-3"/></g></symbol>
+<symbol id="i-gauge" viewBox="0 0 90 46"><g fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 44a41 41 0 0 1 82 0"/><path d="M14 22l5 4M45 4v6M76 22l-5 4"/></g><path d="M45 44l14-28" stroke="#e6b83a" stroke-width="3" stroke-linecap="round"/></symbol>
+<symbol id="i-file" viewBox="0 0 50 62"><g fill="none" stroke="currentColor" stroke-width="2"><path d="M1 1h34l14 14v46H1z"/><path d="M35 1v14h14M9 28h30M9 38h30M9 48h20"/></g></symbol>
+<symbol id="i-gear" viewBox="0 0 60 60"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="30" cy="30" r="10"/><path d="M30 4v8M30 48v8M4 30h8M48 30h8M11.6 11.6l5.7 5.7M42.7 42.7l5.7 5.7M11.6 48.4l5.7-5.7M42.7 17.3l5.7-5.7"/><circle cx="30" cy="30" r="20"/></g></symbol>
+<symbol id="i-coffee" viewBox="0 0 56 50"><g fill="none" stroke="currentColor" stroke-width="2"><path d="M4 18h38v14a16 16 0 0 1-16 16h-6A16 16 0 0 1 4 32z"/><path d="M42 22h4a6 6 0 0 1 0 12h-4M14 4q4 5 0 10M24 2q4 5 0 10M34 4q4 5 0 10"/></g></symbol>
+<symbol id="i-user" viewBox="0 0 40 44"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="20" cy="12" r="10"/><path d="M2 43c0-11 8-17 18-17s18 6 18 17"/></g></symbol>
+<symbol id="i-lock" viewBox="0 0 36 44"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="18" width="32" height="24" rx="3"/><path d="M9 18v-6a9 9 0 0 1 18 0v6M18 27v6"/></g></symbol>
+<symbol id="i-cloud" viewBox="0 0 64 40"><path d="M16 38h34a12 12 0 0 0 0-24 16 16 0 0 0-30-2A13 13 0 0 0 16 38z" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+<symbol id="i-cpu" viewBox="0 0 50 50"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="10" y="10" width="30" height="30" rx="3"/><rect x="18" y="18" width="14" height="14"/><path d="M18 2v8M25 2v8M32 2v8M18 40v8M25 40v8M32 40v8M2 18h8M2 25h8M2 32h8M40 18h8M40 25h8M40 32h8"/></g></symbol>
+<symbol id="i-globe" viewBox="0 0 50 50"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="25" cy="25" r="23"/><ellipse cx="25" cy="25" rx="10" ry="23"/><path d="M2 25h46M6 13h38M6 37h38"/></g></symbol>
+<symbol id="i-warn" viewBox="0 0 30 26"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M15 2l13 22H2z"/><path d="M15 10v7M15 20v1"/></g></symbol>
+<symbol id="i-cross" viewBox="0 0 26 26"><circle cx="13" cy="13" r="11.5" fill="none" stroke="#e06c66" stroke-width="1.8"/><path d="M9 9l8 8M17 9l-8 8" stroke="#e06c66" stroke-width="1.8" stroke-linecap="round"/></symbol>
+<symbol id="i-box" viewBox="0 0 50 50"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M25 2l22 11v24L25 48 3 37V13z"/><path d="M3 13l22 11 22-11M25 24v24"/></g></symbol>
+<symbol id="i-fn" viewBox="0 0 60 40"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="1" width="58" height="38" rx="6"/></g><text x="15" y="27" font-family="JetBrains Mono,monospace" font-size="18" fill="currentColor">f()</text></symbol>
+<marker id="ah-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#e6b83a"/></marker>
+<marker id="ah-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#55b07f"/></marker>
+<marker id="ah-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#e06c66"/></marker>
+<marker id="ah-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8e897f"/></marker>
+<marker id="ah-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#a088dc"/></marker>
+<marker id="ah-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#6c98de"/></marker>
+<pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0v6" stroke="#5d5a54" stroke-width="1.4"/></pattern>
+<pattern id="dots" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#4a4740"/></pattern>
+</defs></svg>
+
+<!-- Reusable line-art symbols. Stroke uses currentColor so the parent sets the colour. -->
+<div class="title">System design <span class="sub">· nine ideas in three parts</span></div>
+<div class="question">How do we get big photos to users far away?</div>
+
+<!-- grid-template-columns: one fr per card column in each part -->
+<div class="grid" data-steps="5" style="grid-template-columns:1fr 2.15fr 2.15fr">
+
+  <!-- ======================= PART 1 ======================= -->
+  <section class="panel" data-follow-step>
+    <h2>1 · One server</h2>
+    <div class="grid" style="grid-template-rows:1fr">
+      <article class="card" data-step="1">
+        <h3><span class="num">1</span><span>client · server · database</span></h3>
+        <p class="tag">one request, one round trip</p>
+        <div class="art">
+          <svg class="ill" viewBox="0 0 300 640" role="img" aria-label="client · server · database — one request, one round trip">
+            <use href="#i-client" x="30" y="10" width="70" height="120" color="#9fb3d8"/>
+            <text x="125" y="78" class="serif" font-size="22">client</text>
+            <path d="M52 140v170" stroke="#e6b83a" stroke-width="2" marker-end="url(#ah-a)"/>
+            <path d="M80 310V140" stroke="#55b07f" stroke-width="2" marker-end="url(#ah-g)"/>
+            <rect x="100" y="160" width="180" height="40" rx="5" fill="none" stroke="#e6b83a" stroke-width="1.6"/>
+            <text x="114" y="187" class="a" font-size="20">POST /votes</text>
+            <rect x="100" y="222" width="104" height="40" rx="5" fill="none" stroke="#55b07f" stroke-width="1.6"/>
+            <text x="112" y="249" class="g" font-size="20">200 OK</text>
+            <use href="#i-server" x="22" y="320" width="76" height="94" color="#b9b4aa"/>
+            <text x="125" y="374" class="serif" font-size="22">server</text>
+            <path d="M52 420v40" stroke="#e6b83a" stroke-width="2"/><path d="M80 460v-40" stroke="#55b07f" stroke-width="2"/>
+            <use href="#i-db" x="18" y="465" width="84" height="88" color="#3fa294"/>
+            <text x="125" y="520" class="serif" font-size="22">database</text>
+            <use href="#i-clock" x="40" y="560" width="40" height="44" color="#b9b4aa"/>
+            <use href="#i-gauge" x="180" y="566" width="70" height="36" color="#b9b4aa"/>
+            <text x="20" y="632" font-size="19">200 ms</text><text x="168" y="632" font-size="19">500 / s</text>
+            <defs>
+              <marker id="ah-a" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#e6b83a"/></marker>
+              <marker id="ah-g" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#55b07f"/></marker>
+            </defs>
+          </svg>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ======================= PART 2 (current part → .warm) ======================= -->
+  <section class="panel" data-follow-step>
+    <h2>2 · More users</h2>
+    <div class="grid" style="grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr">
+      <article class="card" data-step="2">
+        <h3><span class="num">2</span><span>load balancer</span></h3>
+        <p class="tag">spreads requests over stateless servers</p>
+        <div class="art">
+          <svg class="ill" viewBox="0 0 320 190" role="img" aria-label="load balancer — spreads requests over stateless servers">
+            <polygon points="70,20 110,43 110,90 70,113 30,90 30,43" fill="none" stroke="#a088dc" stroke-width="2"/>
+            <path d="M85 66H55M68 52L55 66l13 14" fill="none" stroke="#a088dc" stroke-width="2.4"/>
+            <g stroke="#a088dc" stroke-width="1.4"><path d="M112 66L230 24M112 66H230M112 66L230 112"/></g>
+            <g fill="#222" stroke="#6c98de" stroke-width="1.6"><circle cx="160" cy="38" r="11"/><circle cx="160" cy="66" r="11"/><circle cx="160" cy="94" r="11"/></g>
+            <text x="160" y="43" class="b" font-size="16" text-anchor="middle">1</text><text x="160" y="71" class="b" font-size="16" text-anchor="middle">2</text><text x="160" y="99" class="b" font-size="16" text-anchor="middle">3</text>
+            <use href="#i-server" x="232" y="4" width="40" height="40" color="#b9b4aa"/>
+            <use href="#i-server" x="232" y="48" width="40" height="40" color="#b9b4aa"/>
+            <use href="#i-server" x="232" y="92" width="40" height="40" color="#b9b4aa"/>
+            <text x="20" y="160" class="p" font-size="18">round robin</text>
+            <rect x="180" y="146" width="136" height="34" rx="5" fill="none" stroke="#b9b4aa" stroke-width="1.4"/>
+            <text x="194" y="169" class="g" font-size="17">sessions</text>
+          </svg>
+        </div>
+      </article>
+      <article class="card" data-step="3">
+        <h3><span class="num">3</span><span>index · cache</span></h3>
+        <p class="tag">find rows fast, keep answers</p>
+        <code class="block">CREATE INDEX …
+  (group_id)</code>
+        <div class="art">
+          <svg class="ill" viewBox="0 0 320 156" role="img" aria-label="index · cache — find rows fast, keep answers">
+            <g fill="none" stroke="#8e897f" stroke-width="1.6">
+              <rect x="56" y="6" width="28" height="16" rx="3"/>
+              <rect x="10" y="56" width="26" height="16" rx="3"/><rect x="56" y="56" width="28" height="16" rx="3"/>
+              <path d="M70 22L23 56M70 22v34"/>
+              <rect x="4" y="106" width="20" height="14" rx="2"/><rect x="30" y="106" width="20" height="14" rx="2"/><rect x="56" y="106" width="20" height="14" rx="2"/>
+              <path d="M23 72L14 106M23 72l17 34M70 72l-4 34"/>
+            </g>
+            <g fill="none" stroke="#e6b83a" stroke-width="1.8"><path d="M70 22l45 34"/><rect x="104" y="56" width="26" height="16" rx="3"/><path d="M117 72l-12 30"/><rect x="88" y="102" width="40" height="24" rx="4"/></g>
+            <text x="96" y="120" class="a" font-size="15">42</text>
+            <g fill="none" stroke="#e6b83a" stroke-width="2"><ellipse cx="238" cy="30" rx="72" ry="16"/><path d="M166 30v80c0 9 32 16 72 16s72-7 72-16V30"/></g>
+            <path d="M240 18l-8 13h8l-4 11 10-15h-8l4-9z" fill="#e6b83a"/>
+            <text x="186" y="88" font-size="18">Pizza: 247</text>
+            <text x="216" y="148" class="serif" font-size="17">cache</text>
+          </svg>
+        </div>
+      </article>
+      <article class="card" data-step="4">
+        <h3><span class="num">4</span><span>replicas · shards</span></h3>
+        <p class="tag">copy the data, split the data</p>
+        <div class="art">
+          <svg class="ill" viewBox="0 0 320 250" role="img" aria-label="replicas · shards — copy the data, split the data">
+            <path d="M54 8l6 10 8-10 8 10 6-10v16H54z" fill="none" stroke="#e6b83a" stroke-width="1.6"/>
+            <use href="#i-db" x="30" y="32" width="60" height="62" color="#3fa294"/>
+            <use href="#i-db" x="210" y="0" width="50" height="52" color="#3fa294"/>
+            <use href="#i-db" x="210" y="66" width="50" height="52" color="#3fa294"/>
+            <g stroke="#8e897f" stroke-width="1.4" marker-end="url(#ah-m)"><path d="M96 55l104-28M96 70l104 22"/></g>
+            <rect x="40" y="132" width="240" height="34" rx="5" fill="none" stroke="#b9b4aa" stroke-width="1.4"/>
+            <text x="56" y="155" font-size="17">shard = group % 4</text>
+            <path d="M160 166v12M46 178h228M46 178v8M122 178v8M198 178v8M274 178v8" stroke="#8e897f" stroke-width="1.4" fill="none"/>
+            <g stroke-width="1.8" fill="none">
+              <use href="#i-db0" x="24" y="188" width="44" height="48" color="#3fa294"/>
+              <use href="#i-db0" x="100" y="188" width="44" height="48" color="#6c98de"/>
+              <use href="#i-db0" x="176" y="188" width="44" height="48" color="#a088dc"/>
+              <use href="#i-db0" x="252" y="188" width="44" height="48" color="#c46fae"/>
+            </g>
+            <text x="40" y="224" font-size="17">0</text><text x="116" y="224" font-size="17">1</text><text x="192" y="224" font-size="17">2</text><text x="268" y="224" font-size="17">3</text>
+            <defs><marker id="ah-m" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8e897f"/></marker></defs>
+          </svg>
+        </div>
+      </article>
+      <article class="card" data-step="5">
+        <h3><span class="num">5</span><span>object storage · CDN</span></h3>
+        <p class="tag">big files, served from nearby</p>
+        <div class="art">
+          <svg class="ill" viewBox="0 0 320 250" role="img" aria-label="object storage · CDN — big files, served from nearby">
+            <rect x="4" y="4" width="214" height="104" rx="8" fill="none" stroke="#ece7dc" stroke-width="2"/>
+            <path d="M30 108v10M192 108v10" stroke="#ece7dc" stroke-width="2"/>
+            <use href="#i-image" x="22" y="18" width="40" height="34" color="#ece7dc"/>
+            <use href="#i-image" x="92" y="18" width="40" height="34" color="#ece7dc"/>
+            <text x="12" y="86" font-size="18">5 MB</text><text x="84" y="86" font-size="18">5 MB</text>
+            <use href="#i-hub" x="152" y="22" width="58" height="58" color="#e6b83a"/>
+            <text x="232" y="34" class="m" font-size="18" text-decoration="line-through">12 s</text>
+            <text x="232" y="74" class="g" font-size="19">→ 1 s</text>
+            <!-- dotted world map: dots grid clipped by rough continents -->
+            <g fill="#4a4740">
+              <pattern id="dots-map" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#4a4740"/></pattern>
+              <path fill="url(#dots-map)" d="M10 135h80l10 20-20 25-10 30-20 10-10-25-20-15-5-25zM120 132h40l10 20-15 30 5 30-15 8-12-30-10-30zM170 130h140l-10 30-30 10-20 25-25-5-15-25-20-5z"/>
+            </g>
+            <g fill="none" stroke-width="2"><rect x="140" y="150" width="16" height="16" rx="2" stroke="#6c98de"/><rect x="62" y="210" width="16" height="16" rx="2" stroke="#6c98de"/><rect x="262" y="160" width="16" height="16" rx="2" stroke="#e6b83a" fill="#e6b83a55"/></g>
+          </svg>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ======================= PART 3 (upcoming → .todo) ======================= -->
+  <section class="panel" data-follow-step>
+    <h2>3 · When things go wrong</h2>
+    <div class="grid" style="grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr">
+      <article class="card" data-step="6">
+        <h3><span class="num">6</span><span>message queue</span></h3>
+        <p class="tag">slow work, done later</p>
+        <div class="art">
+          <svg class="ill" viewBox="0 0 320 200" role="img" aria-label="message queue — slow work, done later">
+            <rect x="60" y="4" width="180" height="56" rx="5" fill="none" stroke="#5d5a54"/><path d="M62 10v44" stroke="#e6b83a" stroke-width="3"/>
+            <use href="#i-mail" x="76" y="20" width="28" height="20" color="#b9b4aa"/>
+            <text x="114" y="27" font-size="15">voting ended</text><text x="114" y="48" class="m" font-size="15">group 6</text>
+            <path d="M150 60v58" stroke="#8e897f" stroke-dasharray="3 3"/>
+            <use href="#i-server" x="4" y="110" width="40" height="52" color="#b9b4aa"/>
+            <path d="M48 136h12" stroke="#8e897f"/>
+            <g fill="none" stroke="#b9b4aa" stroke-width="1.6"><rect x="64" y="118" width="38" height="38" rx="4"/><rect x="108" y="118" width="38" height="38" rx="4"/><rect x="152" y="118" width="38" height="38" rx="4"/><rect x="196" y="118" width="38" height="38" rx="4"/></g>
+            <use href="#i-mail" x="115" y="128" width="24" height="18" color="#b9b4aa"/>
+            <path d="M236 137l30-40M236 137h30M236 137l30 40" stroke="#8e897f" fill="none"/>
+            <use href="#i-server" x="276" y="72" width="34" height="42" color="#b9b4aa"/>
+            <use href="#i-server" x="276" y="118" width="34" height="42" color="#b9b4aa"/>
+            <use href="#i-server" x="276" y="164" width="34" height="34" color="#b9b4aa"/>
+          </svg>
+        </div>
+      </article>
+      <article class="card" data-step="7">
+        <h3><span class="num">7</span><span>idempotency</span></h3>
+        <p class="tag">twice counts once</p>
+        <div class="art">
+          <svg class="ill" viewBox="0 0 320 200" role="img" aria-label="idempotency — twice counts once">
+            <circle cx="30" cy="20" r="7" fill="#e6b83a"/><rect x="44" y="4" width="100" height="32" rx="4" fill="none" stroke="#e6b83a"/>
+            <use href="#i-key" x="52" y="13" width="28" height="14" color="#e6b83a"/><text x="86" y="27" class="a" font-size="16">k7f2</text>
+            <circle cx="158" cy="20" r="7" fill="#e6b83a"/><rect x="172" y="4" width="100" height="32" rx="4" fill="none" stroke="#e6b83a"/>
+            <use href="#i-key" x="180" y="13" width="28" height="14" color="#e6b83a"/><text x="214" y="27" class="a" font-size="16">k7f2</text>
+            <path d="M94 36l66 52 62-52" fill="none" stroke="#8e897f" stroke-dasharray="3 3"/>
+            <rect x="6" y="90" width="300" height="40" rx="5" fill="none" stroke="#b9b4aa"/>
+            <text x="22" y="117" font-size="17">ben · 42 · 9 · pizza</text>
+            <text x="6" y="164" class="b" font-size="17">ON CONFLICT …</text><text x="26" y="190" class="b" font-size="17">DO UPDATE</text>
+          </svg>
+        </div>
+      </article>
+      <article class="card" data-step="8">
+        <h3><span class="num">8</span><span>rate limiting</span></h3>
+        <p class="tag">a token bucket per user</p>
+        <div class="art">
+          <svg class="ill" viewBox="0 0 320 220" role="img" aria-label="rate limiting — a token bucket per user">
+            <text x="4" y="22" class="g" font-size="17">+1 / s</text><path d="M110 6v60" stroke="#8e897f" stroke-dasharray="3 3"/>
+            <path d="M30 80h170l-16 130H46z" fill="none" stroke="#b9b4aa" stroke-width="2"/><ellipse cx="115" cy="80" rx="85" ry="9" fill="none" stroke="#b9b4aa" stroke-width="2"/>
+            <g fill="none" stroke="#e6b83a" stroke-width="2">
+              <circle cx="80" cy="120" r="10"/><circle cx="104" cy="120" r="10"/><circle cx="128" cy="120" r="10"/>
+              <circle cx="80" cy="146" r="10"/><circle cx="104" cy="146" r="10"/><circle cx="128" cy="146" r="10"/>
+              <circle cx="68" cy="172" r="10"/><circle cx="92" cy="172" r="10"/><circle cx="116" cy="172" r="10"/><circle cx="140" cy="172" r="10"/>
+            </g>
+            <rect x="236" y="100" width="54" height="34" rx="6" fill="none" stroke="#e06c66"/><text x="246" y="123" fill="#e06c66" font-size="17">429</text>
+            <path d="M210 175q30-30 60 0" fill="none" stroke="#e06c66"/><circle cx="276" cy="180" r="6" fill="#e06c66"/><path d="M282 180h34" stroke="#e06c66" stroke-dasharray="3 3"/>
+          </svg>
+        </div>
+      </article>
+      <article class="card" data-step="9">
+        <h3><span class="num">9</span><span>timeouts · backoff · breaker · monitoring</span></h3>
+        <p class="tag">contain a broken part</p>
+        <div class="art">
+          <svg class="ill" viewBox="0 0 320 200" role="img" aria-label="timeouts · backoff · breaker · monitoring — contain a broken part">
+            <path d="M10 46H310" stroke="#5d5a54"/>
+            <path d="M14 46q20-36 40 0M54 46q48-56 96 0M150 46q80-80 160 0" fill="none" stroke="#6c98de" stroke-dasharray="4 4"/>
+            <circle cx="14" cy="46" r="5" fill="#e06c66"/><circle cx="54" cy="46" r="5" fill="#6c98de"/><circle cx="150" cy="46" r="5" fill="#6c98de"/>
+            <text x="20" y="76" font-size="16">1 s</text><text x="80" y="76" font-size="16">2 s</text><text x="210" y="76" font-size="16">4 s</text>
+            <path d="M10 196h130" stroke="#b9b4aa"/><rect x="20" y="180" width="14" height="14" fill="none" stroke="#b9b4aa"/><rect x="110" y="180" width="14" height="14" fill="none" stroke="#b9b4aa"/>
+            <path d="M27 180l50-70" stroke="#b9b4aa" stroke-width="3"/><circle cx="79" cy="106" r="6" fill="none" stroke="#e06c66" stroke-width="2"/>
+            <path d="M160 100v96h150" stroke="#b9b4aa" fill="none"/>
+            <path d="M166 150l20 6 20-8 20 4 20-34 18 30 20 8 20-4" fill="none" stroke="#e6b83a" stroke-width="2"/>
+            <path d="M166 176l30 2 30-4 30 4 30-2 26 2" fill="none" stroke="#5d5a54"/>
+            <text x="270" y="104" class="a" font-size="16">p99</text>
+          </svg>
+        </div>
+      </article>
+    </div>
+  </section>
+</div>
+<script>
+/* explainify kit.js — optional interactions. No dependencies, no network.
+   Features turn on only when the page uses them:
+     fit      always: zoom the fixed-width canvas down to fit narrow windows
+     details  <details class="more">          → toolbar "expand all"; opened for print
+     paths    data-path="a b"                   → hover/click lights every element on that path
+     groups   data-group="gaps" [data-group-label="audit gaps"] → toolbar checkbox show/hide
+     steps    [data-steps] with data-step="n"   → toolbar ◀ n/N ▶ + arrow keys; sets done/current/todo;
+              panels with data-follow-step turn warm when they hold the current step, dim when all todo
+     motion   packets travel along routes and the card they reach glows, in place: nothing hides,
+              dims or slides. Routes: every stepper gets one automatically (card → links → next card);
+              mark others with data-route="name" data-order="n" on SVG paths, .link elements or cards.
+              Optional: data-packet="amber|green|red|purple|blue|#hex", data-dur="ms" (path), data-dwell="ms".
+              Plays 3 loops then stops (replay from the toolbar). Off for prefers-reduced-motion,
+              in static exports, and once the viewer steps manually. Arrow keys step only when the
+              toolbar or a step card has focus; path elements are keyboard-focusable (Tab, Enter).
+   API for scripts/render.py: window.kit.step(n|0), kit.expand(bool), kit.static(), kit.motion(bool)   */
+(function(){
+  const $=(s,r=document)=>[...r.querySelectorAll(s)];
+  const kit=window.kit={};
+  let bar=null;
+  const toolbar=()=>{ if(!bar){bar=document.createElement('nav');bar.className='kit-toolbar';bar.setAttribute('aria-label','diagram controls');document.body.appendChild(bar);} return bar; };
+  const btn=(label,fn,title)=>{const b=document.createElement('button');b.type='button';b.textContent=label;if(title)b.title=title;b.onclick=fn;toolbar().appendChild(b);return b;};
+
+  /* fit: scale the fixed canvas into the window (never up) */
+  function fit(){
+    if(document.body.classList.contains('static')){document.body.style.zoom='';return;}
+    const w=parseFloat(getComputedStyle(document.body).width)||1600;
+    const z=Math.min(1,(window.innerWidth-8)/w);
+    document.body.style.zoom=z<1?z.toFixed(3):'';
+  }
+  addEventListener('resize',fit);
+
+  /* details */
+  kit.expand=open=>$('details.more').forEach(d=>d.open=open);
+  addEventListener('beforeprint',()=>kit.expand(true));
+
+  /* paths */
+  let pinned=null;
+  function light(names){
+    const set=new Set(names);
+    document.body.classList.toggle('pathing',set.size>0);
+    $('[data-path]').forEach(el=>el.classList.toggle('on',el.dataset.path.split(/\s+/).some(n=>set.has(n))));
+  }
+  function initPaths(){
+    const els=$('[data-path]'); if(!els.length) return;
+    els.forEach(el=>{
+      const names=()=>el.dataset.path.split(/\s+/);
+      el.addEventListener('mouseenter',()=>{if(!pinned)light(names());});
+      el.addEventListener('mouseleave',()=>{if(!pinned)light([]);});
+      const pin=()=>{ const key=el.dataset.path; pinned=(pinned===key)?null:key; light(pinned?pinned.split(/\s+/):[]); };
+      el.addEventListener('click',e=>{ if(e.target.closest('a,summary,button'))return; pin(); });
+      if(!el.hasAttribute('tabindex')) el.tabIndex=0;                                   // keyboard: Tab to it
+      el.setAttribute('aria-label',(el.getAttribute('aria-label')||el.textContent.replace(/\s+/g,' ').trim().slice(0,80))+' (highlights its path)');
+      el.addEventListener('focus',()=>{if(!pinned)light(names());});
+      el.addEventListener('blur',()=>{if(!pinned)light([]);});
+      el.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); pin(); } });
+      el.style.cursor='pointer';
+    });
+  }
+
+  /* groups */
+  function initGroups(){
+    const groups=[...new Set($('[data-group]').map(e=>e.dataset.group))];
+    groups.forEach(g=>{
+      const labelEl=$(`[data-group="${g}"][data-group-label]`)[0];
+      const lab=document.createElement('label'); const cb=document.createElement('input');
+      cb.type='checkbox'; cb.checked=true;
+      cb.onchange=()=>$(`[data-group="${g}"]`).forEach(e=>e.classList.toggle('kit-hidden',!cb.checked));
+      lab.append(cb,document.createTextNode(labelEl?labelEl.dataset.groupLabel:g)); toolbar().appendChild(lab);
+    });
+  }
+
+  /* steps */
+  let cur=0,max=0,stepLabel=null;
+  kit.step=function(n){
+    cur=Math.max(0,Math.min(max,n));
+    $('[data-step]').forEach(el=>{
+      const s=+el.dataset.step;
+      el.classList.remove('done','current','todo');
+      if(cur===0){ if(el.dataset.stateAll) el.classList.add(el.dataset.stateAll); }   // overview: neutral cards, numbers visible
+      else el.classList.add(s<cur?'done':s===cur?'current':'todo');
+    });
+    $('[data-follow-step]').forEach(p=>{ const c=p.querySelector('.card.current'); p.classList.toggle('warm',!!c); p.classList.toggle('dim',cur>0&&!c&&!p.querySelector('.card.done')); });
+    $('[data-step-badge]').forEach(b=>{const s=+b.dataset.stepBadge; b.hidden=!(cur===0||s<cur);});
+    if(stepLabel) stepLabel.textContent=cur===0?`all ${max}`:`${cur} / ${max}`;
+    document.dispatchEvent(new CustomEvent('kit:step',{detail:cur}));
+  };
+  function initSteps(){
+    const steps=$('[data-step]'); if(!steps.length) return;
+    max=Math.max(...steps.map(e=>+e.dataset.step));
+    btn('◀',()=>{kit.motion(false);kit.step(cur<=1?0:cur-1);},'previous step');
+    stepLabel=document.createElement('span'); stepLabel.className='kit-step'; toolbar().appendChild(stepLabel);
+    btn('▶',()=>{kit.motion(false);kit.step(cur>=max?max:cur+1);},'next step');
+    steps.forEach(c=>{ if(!c.hasAttribute('tabindex')) c.tabIndex=0; });
+    addEventListener('keydown',e=>{ if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;
+      const f=document.activeElement; if(!f||!(f.closest('.kit-toolbar')||f.closest('[data-step]')))return;   // never hijack page keys
+      e.preventDefault(); kit.motion(false); if(e.key==='ArrowRight')kit.step(Math.min(max,cur+1)); else kit.step(Math.max(0,cur-1)); });
+    const start=document.querySelector('[data-steps]').dataset.steps;
+    kit.step(start==='all'||start===''||start===undefined?0:+start);
+  }
+
+  /* ---------- motion: packets + glow along routes, in place ---------- */
+  const COLORS={amber:'#e6b83a',green:'#55b07f',red:'#e06c66',purple:'#a088dc',blue:'#6c98de'};
+  const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let gen=0, motionBtn=null, routes=[], finished=0;
+  const sleep=(ms,g)=>new Promise(r=>setTimeout(()=>r(g===gen),ms));
+  const ease=p=>p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
+  const tween=(ms,fn,g)=>new Promise(res=>{const t0=performance.now();
+    const f=t=>{ if(g!==gen) return res(false); const p=Math.min(1,(t-t0)/ms); fn(ease(p)); p<1?requestAnimationFrame(f):res(true); };
+    requestAnimationFrame(f);});
+  const colorOf=(el,fallback)=>{ const c=el.dataset.packet; return c?(COLORS[c]||c):fallback; };
+  function buildRoutes(){
+    const named={};
+    $('[data-route]').forEach(el=>{ (named[el.dataset.route]=named[el.dataset.route]||[]).push(el); });
+    Object.values(named).forEach(r=>r.sort((a,b)=>(+a.dataset.order||0)-(+b.dataset.order||0)));
+    const steps=$('[data-step]').sort((a,b)=>a.dataset.step-b.dataset.step);
+    if(steps.length && !named.steps){
+      const seq=[], links=$('.link').filter(l=>!l.dataset.route);
+      steps.forEach((card,i)=>{
+        seq.push(card);
+        links.filter(l=>card.contains(l)).forEach(l=>seq.push(l));                 // e.g. a return link inside the card
+        const nxt=steps[i+1]; if(!nxt) return;
+        links.filter(l=>!card.contains(l)&&!nxt.contains(l)&&(card.compareDocumentPosition(l)&4)&&(l.compareDocumentPosition(nxt)&4)).forEach(l=>seq.push(l));
+      });
+      named.steps=seq;
+    }
+    return Object.values(named).filter(r=>r.length);
+  }
+  async function runPath(path,g){
+    const svg=path.ownerSVGElement, L=path.getTotalLength(); if(!svg||!L) return true;
+    const dot=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    dot.setAttribute('r',path.dataset.r||6); dot.setAttribute('class','kit-packet');
+    dot.setAttribute('fill',colorOf(path,getComputedStyle(path).stroke||COLORS.amber));
+    const p0=path.getPointAtLength(0); dot.setAttribute('cx',p0.x); dot.setAttribute('cy',p0.y);   // place before showing: no flash at 0,0
+    svg.appendChild(dot);
+    const ok=await tween(+path.dataset.dur||1100,p=>{const q=path.getPointAtLength(p*L);dot.setAttribute('cx',q.x);dot.setAttribute('cy',q.y);},g);
+    dot.remove(); return ok;
+  }
+  async function runLink(link,g){
+    const line=link.querySelector(':scope > i'); if(!line) return true;
+    const pill=link.querySelector('.pill'), back=link.classList.contains('back');
+    const dot=document.createElement('span'); dot.className='kit-packet';
+    dot.style.background=dot.style.color=colorOf(link,pill?getComputedStyle(pill).borderColor:COLORS.amber);
+    const w=line.clientWidth; dot.style.left=((back?w:0)-5)+'px';   // start at the correct end before showing
+    line.appendChild(dot);
+    const ok=await tween(+link.dataset.dur||Math.max(700,w*4),p=>{dot.style.left=((back?1-p:p)*w-5)+'px';},g);
+    dot.remove(); return ok;
+  }
+  async function glow(el,g){ el.classList.add('live'); const ok=await sleep(+el.dataset.dwell||900,g); el.classList.remove('live'); return ok; }
+  const LOOPS=3;
+  async function play(route,g){
+    for(let n=0; n<LOOPS && g===gen; n++){
+      for(const el of route){
+        const ok = el.matches('path,line,polyline') ? await runPath(el,g) : el.classList.contains('link') ? await runLink(el,g) : await glow(el,g);
+        if(!ok) return;
+      }
+      if(!await sleep(1600,g)) return;
+    }
+    if(g===gen && ++finished>=routes.length){ kit.motionOn=false; if(motionBtn) motionBtn.textContent='▶ replay motion'; }
+  }
+  kit.motion=function(on){
+    gen++; $('.kit-packet').forEach(d=>d.remove()); $('.live').forEach(e=>e.classList.remove('live'));
+    const can=on && routes.length && !reduceMotion && !document.body.classList.contains('static');
+    finished=0;
+    if(can){ const g=gen; routes.forEach(r=>play(r,g)); }
+    if(motionBtn) motionBtn.textContent=can?'⏸ motion':'▶ motion';
+    kit.motionOn=!!can;
+  };
+
+  kit.static=()=>{document.body.classList.add('static');kit.motion(false);fit();};
+
+  function init(){
+    initPaths(); initGroups(); initSteps();
+    routes=buildRoutes();
+    if(routes.length && !reduceMotion){ motionBtn=btn('⏸ motion',()=>kit.motion(!kit.motionOn),'pause or play the motion'); }
+    if($('details.more').length){ let open=false; const b=btn('expand all',()=>{open=!open;kit.expand(open);b.textContent=open?'collapse all':'expand all';}); }
+    let framed=true; try{framed=window.self!==window.top;}catch(e){}
+    if(bar && !framed) btn('print / PDF',()=>print(),'print or save as PDF');   // print is blocked inside sandboxed frames (published artifacts)
+    fit();
+    kit.motion(true);
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
+})();
+
+</script>
+
+</body></html>

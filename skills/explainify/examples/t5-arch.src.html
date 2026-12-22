@@ -1,0 +1,109 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ucdp-legion-graph · architecture overview</title>
+<meta name="claude:search" content="Interactive dark architecture diagram of an MCP server over a code knowledge graph. Layers run from agents through the MCP tool surface and search API to the cognee engine and the Neo4j and Qdrant stores, with aligned columns showing each call path. Hover a component or an audit gap to highlight its path, expand cards for detail, and toggle the known-gaps panel.">
+<style>/*KIT*/
+body{--lname-w:150px;--page-w:1760px}
+.stack{--cols:1fr 1.25fr 1.35fr}
+.gap h3{font-size:19px}
+</style></head>
+<body>
+<!--SYMBOLS-->
+<div class="title">ucdp-legion-graph <span class="sub">· architecture overview</span></div>
+<div class="question">How does an agent's question reach Neo4j and Qdrant, with zero LLM calls?</div>
+
+<div class="grid" style="grid-template-columns:1fr 330px;align-items:start">
+<div class="stack"><!-- ===== main stack: column 1 = discover, 2 = deterministic, 3 = cognee ===== -->
+
+<div class="layer"><div class="lname">agents<small>MCP clients</small></div>
+  <section class="panel">
+    <article class="card wide" data-path="enum det cog">
+      <div><h3><span class="num">1</span><span>agent calls a tool</span></h3><p class="tag">Copilot / Claude, over MCP</p>
+        <code class="block">tools/call code_search_direct
+  { project_id, depth: 2 }</code></div>
+      <p class="caption grow">the agent never sees Cypher, collections or cognee: only 8 named tools</p>
+    </article>
+  </section></div>
+
+<div class="between"><span class="pill amber">↓ MCP tools/call</span><span class="note">↑ JSON result, size-capped</span></div>
+
+<div class="layer"><div class="lname">MCP server<small>8 tools · zero-LLM</small></div>
+  <section class="panel warm"><div class="grid cols">
+    <article class="card" data-path="enum"><h3><span class="num">2</span><span>discover</span></h3><p class="tag">what can I search?</p>
+        <div class="pills"><span class="pill">list_projects</span></div>
+      <div class="mini mt">companies<br>&nbsp;→ projects<br>&nbsp;&nbsp;&nbsp;→ repos · branches</div></article>
+    <article class="card" data-path="det"><h3><span class="num">3</span><span>deterministic tools</span></h3><p class="tag">direct API, no cognee</p>
+      <div class="pills"><span class="pill">code_search_direct</span><span class="pill">code_search_unified</span><span class="pill">document_search</span></div>
+      <details class="more"><summary>design decision</summary><p class="mini">/search/unified kept as its own tool (option B): paginated vector code search, entity_type pinned to code</p></details></article>
+    <article class="card" data-path="cog"><h3><span class="num">4</span><span>cognee no-LLM tools</span></h3><p class="tag">tool suffix = exact search_type</p>
+      <div class="pills"><span class="pill blue">code_search_lexical</span><span class="pill blue">code_search_chunks</span><span class="pill blue">search_summaries</span><span class="pill blue">search_coding_rules</span></div>
+      <details class="more"><summary>mode mapping</summary><p class="mini">CHUNKS_LEXICAL · CHUNKS · SUMMARIES · CODING_RULES (context only)</p></details></article>
+    <article class="card compact bad wide span-all"><h3><svg class="badge"><use href="#i-cross"/></svg><span>not exposed</span></h3>
+        <div class="mini">LLM modes · FEELING_LUCKY · CYPHER · NATURAL_LANGUAGE</div>
+        <details class="more"><summary>why</summary><p class="mini">CYPHER / NATURAL_LANGUAGE run LLM-generated or user Cypher on Neo4j: injection risk, admin role only</p></details></article>
+  </div></section></div>
+
+<div class="between cols"><span class="pill amber" data-path="enum">↓ GET + JWT</span><span class="pill amber" data-path="det">↓ POST + JWT</span><span class="pill amber" data-path="cog">↓ POST + JWT · search_type</span></div>
+
+<div class="layer"><div class="lname">search API<small>/api/v1 · company = companies[0]</small></div>
+  <section class="panel"><div class="grid cols">
+    <article class="card" data-path="enum"><h3><span class="num">5</span><span>enumeration</span></h3><p class="tag">feeds list_projects</p>
+      <div class="mini">GET /companies<br>GET /companies/{id}/projects<br>GET /projects/{id}<br>&nbsp;&nbsp;· repos · branches</div>
+      <details class="more"><summary>limits</summary><p class="mini">no endpoint lists domains · domain and entity_type filters are free-form strings, not enums</p></details></article>
+    <article class="card" data-path="det"><h3><span class="num">6</span><span>deterministic endpoints</span></h3><p class="tag">no LLM</p>
+      <div class="mini">POST /document_search/search<br>POST /code/search/direct · depth 0–3<br>POST /search/unified · paginated</div>
+      <details class="more"><summary>depth ladder</summary><p class="mini">0 domains · 1 + entities · 2 + summaries · 3 + code blocks<br>limit clamped 1..100 per level</p></details></article>
+    <article class="card" data-path="cog"><h3><span class="num">7</span><span>cognee passthrough</span></h3><p class="tag">search_type is forwarded</p>
+      <div class="mini">POST /brain/search · company scope<br>POST /code/search · project scope<br>&nbsp;&nbsp;needs project_id + project_name</div>
+      <details class="more"><summary>response envelope</summary><p class="mini c-blue">{ success, message, actual_search_type, error_code, results[], usage, search_request_id }</p></details></article>
+  </div></section></div>
+
+<div class="between cols"><span></span><span class="pill" data-path="det">↓ Neo4j + Qdrant clients</span><span class="pill purple" data-path="cog">↓ gRPC · 120 s timeout</span></div>
+
+<div class="layer"><div class="lname">engine<small>only on the cognee path</small></div>
+  <section class="panel"><div class="grid cols">
+    <div class="empty"></div>
+    <p class="note center" data-path="det">no engine on this path: the API queries the stores directly ↓</p>
+    <article class="card" data-path="cog"><h3><span class="num">8</span><span>cognee</span></h3><p class="tag">search_type decides the cost</p>
+      <div class="mini"><span class="c-green">no LLM</span> CHUNKS · CHUNKS_LEXICAL<br>&nbsp;&nbsp;SUMMARIES · CODING_RULES<br>
+      <span class="c-amber">LLM</span> GRAPH_COMPLETION · RAG_… · ASK<br><span class="c-red">admin</span> CYPHER · NATURAL_LANGUAGE</div>
+      <details class="more"><summary>cost of ASK</summary><p class="mini">ASK adds 2 extra LLM calls: classify + synthesize</p></details></article>
+  </div></section></div>
+
+<div class="between cols"><span></span><span class="note span-2" data-path="det cog">↓ both paths read both stores</span></div>
+
+<div class="layer"><div class="lname">data<small>graph + vectors</small></div>
+  <section class="panel"><div class="grid cols">
+    <div class="empty"></div>
+    <div class="grid span-2" style="grid-template-columns:1fr 1fr">
+    <article class="card" data-path="det cog"><h3><span class="num">9</span><span>Neo4j</span></h3><p class="tag">structure: domains → entities</p>
+      <div class="art"><svg class="ill" viewBox="0 0 300 110" aria-label="Neo4j graph: a domain node linked to entity nodes, which link to a function node">
+        <g fill="none" stroke-width="2"><circle cx="40" cy="55" r="20" stroke="#a088dc"/><circle cx="150" cy="20" r="16" stroke="#6c98de"/><circle cx="150" cy="90" r="16" stroke="#6c98de"/><circle cx="250" cy="55" r="14" stroke="#3fa294"/></g>
+        <g stroke="#8e897f" stroke-width="1.5"><path d="M59 47l76-24M59 63l76 24M166 24l71 26M166 86l71-26"/></g>
+        <g font-size="13"><text x="40" y="59" class="p" text-anchor="middle">dom</text><text x="150" y="24" class="b" text-anchor="middle">ent</text><text x="150" y="94" class="b" text-anchor="middle">ent</text><text x="250" y="59" class="t" text-anchor="middle">fn</text></g>
+      </svg></div></article>
+    <article class="card" data-path="det cog"><h3><span class="num">10</span><span>Qdrant</span></h3><p class="tag">meaning: embedded text</p>
+      <div class="art"><svg class="ill" viewBox="0 0 300 110" aria-label="Qdrant vector space with clusters of chunks, code and summaries">
+        <g fill="#6c98de"><circle cx="40" cy="30" r="4"/><circle cx="60" cy="46" r="4"/><circle cx="48" cy="60" r="4"/><circle cx="74" cy="28" r="4"/></g>
+        <g fill="#3fa294"><circle cx="150" cy="60" r="4"/><circle cx="166" cy="76" r="4"/><circle cx="180" cy="58" r="4"/></g>
+        <g fill="#a088dc"><circle cx="240" cy="24" r="4"/><circle cx="258" cy="38" r="4"/></g>
+        <g font-size="13"><text x="20" y="96" class="b">chunks</text><text x="140" y="100" class="t">code</text><text x="212" y="66" class="p">summaries</text></g>
+      </svg></div></article>
+    </div>
+  </div></section></div>
+
+</div><!-- ===== right: known gaps — hover one to see which paths it affects ===== -->
+<section class="panel outline" data-group="gaps" data-group-label="audit gaps"><h2><svg class="badge c-amber"><use href="#i-warn"/></svg>known gaps · v1 audit</h2>
+  <div class="col">
+    <article class="card compact bad gap"><h3>no-go: 1 blocker, 7 major</h3><p class="tag">~44 of 68 checks pass</p></article>
+    <article class="card compact gap" data-path="det cog"><h3>tenant check missing</h3><p class="tag">foreign project_id → empty 200, not 403</p></article>
+    <article class="card compact gap" data-path="enum det cog"><h3>only companies[0]</h3><p class="tag">other companies unreachable</p></article>
+    <article class="card compact gap" data-path="det cog"><h3>4 response shapes</h3><p class="tag">across 5 search endpoints</p></article>
+    <article class="card compact gap" data-path="det cog"><h3>size cap not enforced</h3><p class="tag">no API truncation; fetch clamps at 8000</p></article>
+    <article class="card compact gap" data-path="cog"><h3>Cypher gate in gRPC only</h3><p class="tag">regex prefix check, not REST</p></article>
+    <article class="card compact gap" data-path="det"><h3>no DB timeouts</h3><p class="tag">Neo4j / Qdrant clients unbounded</p></article>
+  </div>
+  <p class="note mt interactive-only">hover a gap or a component to light its path</p>
+</section>
+</div>
+<p class="note footer">source: project notes, Aug 2026 · planned v1 tool surface and audit findings, verify against the current repo</p>
+<!--KITJS-->
+</body></html>
